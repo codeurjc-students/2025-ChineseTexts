@@ -167,4 +167,23 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<!--
+			API documentation. This profile is NOT active in the default build, so the
+			packaged application does not include the OpenAPI library. Usage:
+			  ./mvnw -Popenapi -Dtest=OpenApiDocsGenerator test   (regenerates docs/api)
+			  ./mvnw -Popenapi spring-boot:run                    (serves /swagger-ui.html)
+		-->
+		<profile>
+			<id>openapi</id>
+			<dependencies>
+				<dependency>
+					<groupId>org.springdoc</groupId>
+					<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+					<version>3.0.3</version>
+				</dependency>
+			</dependencies>
+		</profile>
+	</profiles>
+
 </project>

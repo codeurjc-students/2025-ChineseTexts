@@ -1,0 +1,2667 @@
+openapi: 3.1.0
+info:
+  title: ChineseReads REST API
+  version: 1.0.0
+servers:
+- description: Local server
+  url: http://localhost:8080
+paths:
+  /api/activity/reading:
+    post:
+      operationId: recordReading
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - activity-controller-rest
+  /api/activity/stats:
+    get:
+      operationId: stats
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StatsDTO"
+          description: OK
+      tags:
+      - activity-controller-rest
+  /api/ai/generate:
+    post:
+      operationId: generateText
+      parameters:
+      - in: query
+        name: level
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: topic
+        required: false
+        schema:
+          type: string
+          default: ""
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - ai-service-controller
+  /api/ai/ocr:
+    post:
+      operationId: processOcr
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+              required:
+              - image
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - ai-service-controller
+  /api/auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - password-reset-controller-rest
+  /api/auth/login:
+    post:
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+          description: OK
+      tags:
+      - login-controller-rest
+  /api/auth/logout:
+    post:
+      operationId: logOut
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+          description: OK
+      tags:
+      - login-controller-rest
+  /api/auth/refresh:
+    post:
+      operationId: refreshToken
+      parameters:
+      - in: cookie
+        name: RefreshToken
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+          description: OK
+      tags:
+      - login-controller-rest
+  /api/auth/reset-password:
+    post:
+      operationId: resetPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - password-reset-controller-rest
+  /api/blog:
+    get:
+      operationId: listPublished
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BlogPostSummaryDTO"
+          description: OK
+      tags:
+      - blog-controller-rest
+    post:
+      operationId: create_3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlogPostUpsertDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - blog-controller-rest
+  /api/blog/all:
+    get:
+      operationId: listAll
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BlogPostSummaryDTO"
+          description: OK
+      tags:
+      - blog-controller-rest
+  /api/blog/images:
+    post:
+      operationId: addImage
+      parameters:
+      - in: query
+        name: postId
+        required: false
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+              required:
+              - image
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - blog-controller-rest
+  /api/blog/images/{id}:
+    get:
+      operationId: getImage
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+          description: OK
+      tags:
+      - blog-controller-rest
+  /api/blog/slug/{slug}:
+    get:
+      operationId: getBySlug_1
+      parameters:
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BlogPostDTO"
+          description: OK
+      tags:
+      - blog-controller-rest
+  /api/blog/{id}:
+    delete:
+      operationId: delete_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - blog-controller-rest
+    get:
+      operationId: getById
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - blog-controller-rest
+    put:
+      operationId: update_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlogPostUpsertDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - blog-controller-rest
+  /api/blog/{id}/cover:
+    delete:
+      operationId: deleteCover
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - blog-controller-rest
+    get:
+      operationId: getCover
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+          description: OK
+      tags:
+      - blog-controller-rest
+    put:
+      operationId: setCover
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+              required:
+              - image
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - blog-controller-rest
+  /api/chat/word:
+    post:
+      operationId: chatWord
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordChatRequestDTO"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - chat-controller-rest
+  /api/collections:
+    get:
+      operationId: getUserCollections
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CollectionDTO"
+          description: OK
+      tags:
+      - collection-controller-rest
+    post:
+      operationId: createCollection
+      parameters:
+      - in: query
+        name: title
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CollectionDTO"
+          description: OK
+      tags:
+      - collection-controller-rest
+  /api/collections/flashcards/{flashcardId}:
+    delete:
+      operationId: deleteFlashcard
+      parameters:
+      - in: path
+        name: flashcardId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+      tags:
+      - collection-controller-rest
+  /api/collections/{id}:
+    delete:
+      operationId: deleteCollection
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+      tags:
+      - collection-controller-rest
+    patch:
+      operationId: renameCollection
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - collection-controller-rest
+  /api/collections/{id}/flashcards:
+    get:
+      operationId: getCollectionFlashcards
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FlashcardDTO"
+          description: OK
+      tags:
+      - collection-controller-rest
+    post:
+      operationId: addFlashcard
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - in: query
+        name: chinese
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: textId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - collection-controller-rest
+  /api/flashcards/due:
+    get:
+      operationId: due
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FlashcardDTO"
+          description: OK
+      tags:
+      - flashcard-controler-rest
+  /api/flashcards/due/count:
+    get:
+      operationId: dueCount
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - flashcard-controler-rest
+  /api/flashcards/{id}/review:
+    post:
+      operationId: review
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: integer
+                format: int32
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - flashcard-controler-rest
+  /api/founder:
+    get:
+      operationId: getProfile
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/FounderProfileDTO"
+          description: OK
+      tags:
+      - founder-controller-rest
+    put:
+      operationId: updateProfile_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FounderProfileDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+  /api/founder/items/{id}:
+    delete:
+      operationId: deleteItem
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+    put:
+      operationId: updateItem
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FounderItemDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+  /api/founder/items/{id}/logo:
+    delete:
+      operationId: deleteItemLogo
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+    get:
+      operationId: getItemLogo
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+          description: OK
+      tags:
+      - founder-controller-rest
+    post:
+      operationId: setItemLogo
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+              required:
+              - image
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+  /api/founder/photo:
+    delete:
+      operationId: deletePhoto_1
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+    get:
+      operationId: getPhoto_1
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+          description: OK
+      tags:
+      - founder-controller-rest
+    post:
+      operationId: setPhoto_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+              required:
+              - image
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+  /api/founder/sections:
+    post:
+      operationId: addSection
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FounderSectionDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+  /api/founder/sections/{id}:
+    delete:
+      operationId: deleteSection
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+    put:
+      operationId: updateSection
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FounderSectionDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+  /api/founder/sections/{sectionId}/items:
+    post:
+      operationId: addItem
+      parameters:
+      - in: path
+        name: sectionId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FounderItemDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+  /api/founder/socials:
+    post:
+      operationId: addSocial_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FounderSocialDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+  /api/founder/socials/{id}:
+    delete:
+      operationId: deleteSocial_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+    put:
+      operationId: updateSocial_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FounderSocialDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - founder-controller-rest
+  /api/hall-of-fame:
+    get:
+      operationId: getAll
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HallOfFameEntryDTO"
+          description: OK
+      tags:
+      - hall-of-fame-controller-rest
+    post:
+      operationId: create_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HallOfFameEntryDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - hall-of-fame-controller-rest
+  /api/hall-of-fame/slug/{slug}:
+    get:
+      operationId: getBySlug
+      parameters:
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - hall-of-fame-controller-rest
+  /api/hall-of-fame/socials/{id}:
+    delete:
+      operationId: deleteSocial
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - hall-of-fame-controller-rest
+    put:
+      operationId: updateSocial
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HallOfFameSocialDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - hall-of-fame-controller-rest
+  /api/hall-of-fame/{id}:
+    delete:
+      operationId: delete
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - hall-of-fame-controller-rest
+    put:
+      operationId: update
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HallOfFameEntryDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - hall-of-fame-controller-rest
+  /api/hall-of-fame/{id}/photo:
+    delete:
+      operationId: deletePhoto
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - hall-of-fame-controller-rest
+    get:
+      operationId: getPhoto
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+          description: OK
+      tags:
+      - hall-of-fame-controller-rest
+    post:
+      operationId: setPhoto
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+              required:
+              - image
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - hall-of-fame-controller-rest
+  /api/hall-of-fame/{id}/socials:
+    post:
+      operationId: addSocial
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HallOfFameSocialDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - hall-of-fame-controller-rest
+  /api/health:
+    get:
+      operationId: health
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties: {}
+          description: OK
+      tags:
+      - health-controller-rest
+  /api/health/{service}:
+    get:
+      operationId: healthOne
+      parameters:
+      - in: path
+        name: service
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties: {}
+          description: OK
+      tags:
+      - health-controller-rest
+  /api/influencers:
+    get:
+      operationId: list
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - influencer-controller
+    post:
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InfluencerCreateDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - influencer-controller
+  /api/influencers/metrics:
+    get:
+      operationId: metrics
+      parameters:
+      - in: query
+        name: from
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: to
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - influencer-controller
+  /api/influencers/settlements:
+    get:
+      operationId: settlements
+      parameters:
+      - in: query
+        name: from
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: to
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - influencer-controller
+  /api/influencers/{id}:
+    delete:
+      operationId: deactivate
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - influencer-controller
+  /api/my-texts:
+    get:
+      operationId: listMine
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserTextSummaryDTO"
+          description: OK
+      tags:
+      - user-text-controller-rest
+    post:
+      operationId: create
+      parameters:
+      - in: query
+        name: text
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-text-controller-rest
+  /api/my-texts/extract:
+    post:
+      operationId: extract
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+              required:
+              - image
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-text-controller-rest
+  /api/my-texts/{id}:
+    delete:
+      operationId: deleteMine
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-text-controller-rest
+    get:
+      operationId: getMine
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-text-controller-rest
+  /api/premium/checkout:
+    post:
+      operationId: checkout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - premium-controller
+  /api/premium/portal:
+    post:
+      operationId: portal
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - premium-controller
+  /api/premium/webhook:
+    post:
+      operationId: webhook
+      parameters:
+      - in: header
+        name: Stripe-Signature
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: string
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+          description: OK
+      tags:
+      - premium-controller
+  /api/texts:
+    get:
+      operationId: getTexts
+      parameters:
+      - in: query
+        name: page
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: topic
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TextDTO"
+          description: OK
+      tags:
+      - text-controller-rest
+    post:
+      operationId: uploadText
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                data:
+                  $ref: "#/components/schemas/TextDTO"
+                image:
+                  type: string
+                  format: binary
+              required:
+              - data
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - text-controller-rest
+  /api/texts/level/{level}:
+    get:
+      operationId: getTextsByLevel
+      parameters:
+      - in: path
+        name: level
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: page
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: size
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - in: query
+        name: topic
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TextDTO"
+          description: OK
+      tags:
+      - text-controller-rest
+  /api/texts/validate:
+    post:
+      operationId: validateText
+      parameters:
+      - in: query
+        name: chineseText
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ValidationResultDTO"
+          description: OK
+      tags:
+      - text-controller-rest
+  /api/texts/{id}:
+    delete:
+      operationId: deleteText
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - text-controller-rest
+    get:
+      operationId: getText
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TextDTO"
+          description: OK
+      tags:
+      - text-controller-rest
+    patch:
+      operationId: updateTextMetadata
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TextMetadataUpdateDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - text-controller-rest
+  /api/texts/{id}/EnglishText:
+    get:
+      operationId: getTextEnglish
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: array
+                  items:
+                    type: string
+          description: OK
+      tags:
+      - text-controller-rest
+  /api/texts/{id}/SpanishText:
+    get:
+      operationId: getTextSpanish
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: array
+                  items:
+                    type: string
+          description: OK
+      tags:
+      - text-controller-rest
+  /api/texts/{id}/image:
+    get:
+      operationId: getTextImage
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+          description: OK
+      tags:
+      - text-controller-rest
+    put:
+      operationId: updateTextImage
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+              required:
+              - image
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - text-controller-rest
+  /api/tts:
+    post:
+      operationId: synthesize
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: byte
+          description: OK
+      tags:
+      - tts-controller
+  /api/usage/me:
+    get:
+      operationId: myUsage
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UsageStatusDTO"
+          description: OK
+      tags:
+      - usage-controller-rest
+  /api/users:
+    get:
+      operationId: listUsers
+      parameters:
+      - in: query
+        name: search
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminUserDTO"
+          description: OK
+      tags:
+      - user-controller-rest
+  /api/users/me:
+    delete:
+      operationId: deleteOwnAccount
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-controller-rest
+    get:
+      operationId: me
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserDTO"
+          description: OK
+      tags:
+      - user-controller-rest
+    put:
+      operationId: updateProfile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-controller-rest
+  /api/users/me/check-password:
+    post:
+      operationId: checkPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-controller-rest
+  /api/users/me/password:
+    put:
+      operationId: changePassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-controller-rest
+  /api/users/signup:
+    post:
+      operationId: registerUser
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-controller-rest
+  /api/users/unsubscribe:
+    get:
+      operationId: unsubscribe
+      parameters:
+      - in: query
+        name: token
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+          description: OK
+      tags:
+      - user-controller-rest
+  /api/users/{id}:
+    delete:
+      operationId: deleteUser
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-controller-rest
+    get:
+      operationId: getUserDetail
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-controller-rest
+    put:
+      operationId: updateUser
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserUpdateDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-controller-rest
+  /api/users/{id}/blocked:
+    patch:
+      operationId: setBlocked
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: boolean
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-controller-rest
+  /api/users/{id}/premium:
+    patch:
+      operationId: setPremium
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - user-controller-rest
+  /api/words:
+    post:
+      operationId: saveWord
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - word-controller-rest
+  /api/words/dictionary:
+    get:
+      operationId: getDictionaryWord
+      parameters:
+      - in: query
+        name: chinese
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - word-controller-rest
+  /api/words/textWords:
+    get:
+      operationId: getTextWords
+      parameters:
+      - in: query
+        name: text
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WordDTO"
+          description: OK
+      tags:
+      - word-controller-rest
+  /api/words/{id}:
+    delete:
+      operationId: deleteWord
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - word-controller-rest
+    put:
+      operationId: updateWord
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordDTO"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+          description: OK
+      tags:
+      - word-controller-rest
+  /sitemap-blog.xml:
+    get:
+      operationId: blogSitemap
+      responses:
+        "200":
+          content:
+            application/xml:
+              schema:
+                type: string
+          description: OK
+      tags:
+      - sitemap-controller
+  /sitemap-hall-of-fame.xml:
+    get:
+      operationId: hallOfFameSitemap
+      responses:
+        "200":
+          content:
+            application/xml:
+              schema:
+                type: string
+          description: OK
+      tags:
+      - sitemap-controller
+  /sitemap-texts.xml:
+    get:
+      operationId: textsSitemap
+      responses:
+        "200":
+          content:
+            application/xml:
+              schema:
+                type: string
+          description: OK
+      tags:
+      - sitemap-controller
+components:
+  schemas:
+    AdminUserDTO:
+      type: object
+      properties:
+        blocked:
+          type: boolean
+        email:
+          type: string
+        id:
+          type: integer
+          format: int64
+        language:
+          type: string
+        lastAccess:
+          type: string
+          format: date-time
+        name:
+          type: string
+        premiumUntil:
+          type: string
+          format: date-time
+        registrationDate:
+          type: string
+          format: date
+        roles:
+          type: array
+          items:
+            type: string
+    AdminUserUpdateDTO:
+      type: object
+      properties:
+        language:
+          type: string
+        name:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+    AuthResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - FAILURE
+    BlogPostDTO:
+      type: object
+      properties:
+        contentEn:
+          type: string
+        contentEs:
+          type: string
+        excerptEn:
+          type: string
+        excerptEs:
+          type: string
+        hasCover:
+          type: boolean
+        id:
+          type: integer
+          format: int64
+        published:
+          type: boolean
+        publishedOn:
+          type: string
+          format: date
+        slug:
+          type: string
+        titleEn:
+          type: string
+        titleEs:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    BlogPostSummaryDTO:
+      type: object
+      properties:
+        excerptEn:
+          type: string
+        excerptEs:
+          type: string
+        hasCover:
+          type: boolean
+        id:
+          type: integer
+          format: int64
+        published:
+          type: boolean
+        publishedOn:
+          type: string
+          format: date
+        slug:
+          type: string
+        titleEn:
+          type: string
+        titleEs:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    BlogPostUpsertDTO:
+      type: object
+      properties:
+        contentEn:
+          type: string
+        contentEs:
+          type: string
+        excerptEn:
+          type: string
+        excerptEs:
+          type: string
+        published:
+          type: boolean
+        slug:
+          type: string
+        titleEn:
+          type: string
+        titleEs:
+          type: string
+    ChatMessageDTO:
+      type: object
+      properties:
+        content:
+          type: string
+        role:
+          type: string
+    CollectionDTO:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+    DayCountDTO:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int32
+        day:
+          type: string
+          format: date
+    FlashcardDTO:
+      type: object
+      properties:
+        collection:
+          $ref: "#/components/schemas/CollectionDTO"
+        example:
+          $ref: "#/components/schemas/TextDTO"
+        id:
+          type: integer
+          format: int64
+        word:
+          $ref: "#/components/schemas/WordDTO"
+    FounderItemDTO:
+      type: object
+      properties:
+        description:
+          type: string
+        displayOrder:
+          type: integer
+          format: int32
+        hasLogo:
+          type: boolean
+        heading:
+          type: string
+        id:
+          type: integer
+          format: int64
+        linkLabel:
+          type: string
+        linkUrl:
+          type: string
+        location:
+          type: string
+        period:
+          type: string
+        subheading:
+          type: string
+    FounderProfileDTO:
+      type: object
+      properties:
+        hasPhoto:
+          type: boolean
+        id:
+          type: integer
+          format: int64
+        location:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/FounderSectionDTO"
+        socials:
+          type: array
+          items:
+            $ref: "#/components/schemas/FounderSocialDTO"
+        summary:
+          type: string
+        tagline:
+          type: string
+    FounderSectionDTO:
+      type: object
+      properties:
+        displayOrder:
+          type: integer
+          format: int32
+        id:
+          type: integer
+          format: int64
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FounderItemDTO"
+        title:
+          type: string
+        type:
+          type: string
+    FounderSocialDTO:
+      type: object
+      properties:
+        displayOrder:
+          type: integer
+          format: int32
+        icon:
+          type: string
+        id:
+          type: integer
+          format: int64
+        label:
+          type: string
+        url:
+          type: string
+    HallOfFameEntryDTO:
+      type: object
+      properties:
+        badges:
+          type: array
+          items:
+            type: string
+        bioEn:
+          type: string
+        bioEs:
+          type: string
+        discountCode:
+          type: string
+        displayOrder:
+          type: integer
+          format: int32
+        hasPhoto:
+          type: boolean
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        slug:
+          type: string
+        socials:
+          type: array
+          items:
+            $ref: "#/components/schemas/HallOfFameSocialDTO"
+        taglineEn:
+          type: string
+        taglineEs:
+          type: string
+    HallOfFameSocialDTO:
+      type: object
+      properties:
+        displayOrder:
+          type: integer
+          format: int32
+        icon:
+          type: string
+        id:
+          type: integer
+          format: int64
+        label:
+          type: string
+        url:
+          type: string
+    InfluencerCreateDTO:
+      type: object
+      properties:
+        code:
+          type: string
+        duration:
+          type: string
+        durationInMonths:
+          type: integer
+          format: int64
+        firstTimeOnly:
+          type: boolean
+        percentOff:
+          type: integer
+          format: int64
+    LoginRequest:
+      type: object
+      properties:
+        password:
+          type: string
+        username:
+          type: string
+    StatsDTO:
+      type: object
+      properties:
+        bestStreak:
+          type: integer
+          format: int32
+        currentStreak:
+          type: integer
+          format: int32
+        readToday:
+          type: boolean
+        textsRead:
+          type: integer
+          format: int64
+        week:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayCountDTO"
+        wordsSaved:
+          type: integer
+          format: int32
+    TextDTO:
+      type: object
+      properties:
+        creationDate:
+          type: string
+          format: date
+        englishDescription:
+          type: string
+        englishTranslation:
+          type: string
+        id:
+          type: integer
+          format: int64
+        level:
+          type: string
+        sentences:
+          type: array
+          items:
+            $ref: "#/components/schemas/TextSentenceDTO"
+        spanishDescription:
+          type: string
+        spanishTranslation:
+          type: string
+        text:
+          type: string
+        titleEnglish:
+          type: string
+        titleSpanish:
+          type: string
+        topics:
+          type: array
+          items:
+            type: string
+    TextMetadataUpdateDTO:
+      type: object
+      properties:
+        englishDescription:
+          type: string
+        level:
+          type: string
+        spanishDescription:
+          type: string
+        titleEnglish:
+          type: string
+        titleSpanish:
+          type: string
+        topics:
+          type: array
+          items:
+            type: string
+    TextSentenceDTO:
+      type: object
+      properties:
+        chinese:
+          type: string
+        english:
+          type: string
+        spanish:
+          type: string
+    UsageStatusDTO:
+      type: object
+      properties:
+        limit:
+          type: integer
+          format: int32
+        plan:
+          type: string
+        unlimited:
+          type: boolean
+        used:
+          type: integer
+          format: int32
+    UserDTO:
+      type: object
+      properties:
+        collections:
+          type: array
+          items:
+            $ref: "#/components/schemas/CollectionDTO"
+        email:
+          type: string
+        emailConsent:
+          type: boolean
+        id:
+          type: integer
+          format: int64
+        language:
+          type: string
+        name:
+          type: string
+        newPassword:
+          type: string
+        password:
+          type: string
+        premiumUntil:
+          type: string
+          format: date-time
+        referralSource:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        termsAccepted:
+          type: boolean
+    UserTextSummaryDTO:
+      type: object
+      properties:
+        creationDate:
+          type: string
+          format: date
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        wordCount:
+          type: integer
+          format: int32
+    ValidationResultDTO:
+      type: object
+      properties:
+        missingWords:
+          type: array
+          items:
+            type: string
+        segments:
+          type: array
+          items:
+            type: string
+        valid:
+          type: boolean
+    WordChatRequestDTO:
+      type: object
+      properties:
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessageDTO"
+        language:
+          type: string
+        level:
+          type: string
+        sentence:
+          type: string
+        text:
+          type: string
+        translation:
+          type: string
+        word:
+          type: string
+    WordDTO:
+      type: object
+      properties:
+        chinese:
+          type: string
+        english:
+          type: string
+        id:
+          type: integer
+          format: int64
+        pinyin:
+          type: string
+        spanish:
+          type: string
