@@ -156,7 +156,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/users?search=string&page=1&size=1",
+              "raw": "{{baseUrl}}/api/users",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -167,15 +167,18 @@
               "query": [
                 {
                   "key": "search",
-                  "value": "string"
+                  "value": "string",
+                  "disabled": true
                 },
                 {
                   "key": "page",
-                  "value": "1"
+                  "value": "0",
+                  "disabled": true
                 },
                 {
                   "key": "size",
-                  "value": "1"
+                  "value": "10",
+                  "disabled": true
                 }
               ]
             }
@@ -559,7 +562,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/texts?page=1&size=1&topic=string",
+              "raw": "{{baseUrl}}/api/texts?page=0&size=10",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -570,15 +573,16 @@
               "query": [
                 {
                   "key": "page",
-                  "value": "1"
+                  "value": "0"
                 },
                 {
                   "key": "size",
-                  "value": "1"
+                  "value": "10"
                 },
                 {
                   "key": "topic",
-                  "value": "string"
+                  "value": "food",
+                  "disabled": true
                 }
               ]
             }
@@ -591,7 +595,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/texts/level/:level?page=1&size=1&topic=string",
+              "raw": "{{baseUrl}}/api/texts/level/:level?page=0&size=10",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -604,21 +608,22 @@
               "query": [
                 {
                   "key": "page",
-                  "value": "1"
+                  "value": "0"
                 },
                 {
                   "key": "size",
-                  "value": "1"
+                  "value": "10"
                 },
                 {
                   "key": "topic",
-                  "value": "string"
+                  "value": "food",
+                  "disabled": true
                 }
               ],
               "variable": [
                 {
                   "key": "level",
-                  "value": "string"
+                  "value": "HSK1"
                 }
               ]
             }
@@ -767,7 +772,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/texts/validate?chineseText=string",
+              "raw": "{{baseUrl}}/api/texts/validate?chineseText=你好，我是学生。",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -779,7 +784,7 @@
               "query": [
                 {
                   "key": "chineseText",
-                  "value": "string"
+                  "value": "你好，我是学生。"
                 }
               ]
             }
@@ -897,7 +902,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/words/dictionary?chinese=string",
+              "raw": "{{baseUrl}}/api/words/dictionary?chinese=你好",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -909,7 +914,7 @@
               "query": [
                 {
                   "key": "chinese",
-                  "value": "string"
+                  "value": "你好"
                 }
               ]
             }
@@ -922,7 +927,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/words/textWords?text=string",
+              "raw": "{{baseUrl}}/api/words/textWords?text=你好，我是学生。",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -934,7 +939,7 @@
               "query": [
                 {
                   "key": "text",
-                  "value": "string"
+                  "value": "你好，我是学生。"
                 }
               ]
             }
@@ -1092,7 +1097,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/collections?title=string",
+              "raw": "{{baseUrl}}/api/collections?title=My collection",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1103,7 +1108,7 @@
               "query": [
                 {
                   "key": "title",
-                  "value": "string"
+                  "value": "My collection"
                 }
               ]
             }
@@ -1116,7 +1121,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/collections/:id/flashcards?chinese=string&textId=1",
+              "raw": "{{baseUrl}}/api/collections/:id/flashcards?chinese=你好&textId=1",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1129,7 +1134,7 @@
               "query": [
                 {
                   "key": "chinese",
-                  "value": "string"
+                  "value": "你好"
                 },
                 {
                   "key": "textId",
@@ -1374,7 +1379,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/my-texts?text=string",
+              "raw": "{{baseUrl}}/api/my-texts",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1385,7 +1390,8 @@
               "query": [
                 {
                   "key": "text",
-                  "value": "string"
+                  "value": "你好，我是学生。",
+                  "disabled": true
                 }
               ]
             },
@@ -1713,7 +1719,7 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/ai/generate?level=string&topic=string",
+              "raw": "{{baseUrl}}/api/ai/generate?level=HSK1",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1725,11 +1731,12 @@
               "query": [
                 {
                   "key": "level",
-                  "value": "string"
+                  "value": "HSK1"
                 },
                 {
                   "key": "topic",
-                  "value": "string"
+                  "value": "food",
+                  "disabled": true
                 }
               ]
             }
@@ -1957,7 +1964,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/blog/images?postId=1",
+              "raw": "{{baseUrl}}/api/blog/images",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1969,7 +1976,8 @@
               "query": [
                 {
                   "key": "postId",
-                  "value": "1"
+                  "value": "1",
+                  "disabled": true
                 }
               ]
             },
@@ -3013,7 +3021,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/influencers/metrics?from=string&to=string",
+              "raw": "{{baseUrl}}/api/influencers/metrics?from=2026-01-01&to=2026-12-31",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3025,11 +3033,11 @@
               "query": [
                 {
                   "key": "from",
-                  "value": "string"
+                  "value": "2026-01-01"
                 },
                 {
                   "key": "to",
-                  "value": "string"
+                  "value": "2026-12-31"
                 }
               ]
             }
@@ -3042,7 +3050,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/influencers/settlements?from=string&to=string",
+              "raw": "{{baseUrl}}/api/influencers/settlements?from=2026-01-01&to=2026-12-31",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3054,11 +3062,11 @@
               "query": [
                 {
                   "key": "from",
-                  "value": "string"
+                  "value": "2026-01-01"
                 },
                 {
                   "key": "to",
-                  "value": "string"
+                  "value": "2026-12-31"
                 }
               ]
             }
@@ -3163,7 +3171,7 @@
               "variable": [
                 {
                   "key": "service",
-                  "value": "string"
+                  "value": "database"
                 }
               ]
             }
