@@ -101,7 +101,7 @@ Version control, issue tracking, and project management via GitHub Issues and Gi
 Official site: https://github.com
 
 ### Postman
-Used during development to test the REST API manually. *(No collection is committed to the repo; the API surface is summarized in [Analysis](analysis.md#api-design).)*  
+Tool to send requests to the REST API manually. The repository includes a collection with one request for every operation of the API: [`docs/api/ChineseReads.postman_collection.json`](api/ChineseReads.postman_collection.json). Import it in Postman, set the `baseUrl` variable to the server address (`http://localhost:8080` by default) and run `POST /api/auth/login` first: the session is kept in cookies, which Postman stores and sends automatically.  
 Official site: https://www.postman.com
 
 ---
@@ -116,7 +116,21 @@ All services communicate within the same Docker network (`app-network`). Only po
 
 ### API Documentation
 
-The API surface (20 controllers) is summarized resource-by-resource in [Analysis → API Design](analysis.md#api-design). An OpenAPI export remains *(pending generation)*.
+The REST API (109 operations, 20 controllers) is documented with OpenAPI:
+
+- [API documentation (HTML)](https://raw.githack.com/codeurjc-students/2025-ChineseTexts/main/docs/api/api-docs.html)
+- OpenAPI specification: [`docs/api/api-docs.yaml`](api/api-docs.yaml)
+
+Both files are generated from the controllers and must be regenerated when the API changes:
+
+```bash
+cd backend
+./mvnw -Popenapi -Dtest=OpenApiDocsGenerator test
+```
+
+The OpenAPI library is only included in the `openapi` Maven profile, so it is not part of the packaged application. To browse the documentation of a local server, start it with `./mvnw -Popenapi spring-boot:run` and open `http://localhost:8080/swagger-ui.html`.
+
+The API is also summarized resource-by-resource in [Analysis → API Design](analysis.md#api-design).
 
 ---
 
@@ -261,7 +275,7 @@ git pull
 ```
 
 ### Continuous Integration
-*(CI/CD workflows via GitHub Actions — planned for future phases)*
+A GitHub Actions workflow ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the automated tests on every pull request to `main` and on every push to `main`. It has one job per test suite: backend (Java 21, with a temporary MySQL service), frontend (Node.js 22, headless Chrome) and AI service (Python 3.11). Deployment is manual; continuous delivery is planned as future work.
 
 ---
 
