@@ -1,0 +1,776 @@
+Este capítulo recoge los aspectos informáticos de ChineseReads. El código fuente se encuentra en un repositorio público de GitHub\footnote{\url{https://github.com/codeurjc-students/2025-ChineseTexts}} y la aplicación está publicada en \url{https://chinesereads.com}.
+
+ChineseReads es una aplicación web con arquitectura SPA. En este tipo de aplicaciones, el navegador descarga una sola vez el código del cliente y, a partir de ese momento, es el propio cliente el que construye cada pantalla y solicita al servidor únicamente los datos, en formato JSON (\textit{JavaScript Object Notation}), a través de una API REST. La aplicación consta de tres partes principales: el cliente, desarrollado con Angular; el servidor, desarrollado con Spring Boot, que concentra la lógica de negocio; y una base de datos relacional MySQL.
+
+Se trata, además, de una aplicación distribuida con una arquitectura mixta: un servidor monolítico y tres microservicios escritos en Python, en los que aquel delega las funciones de IA. Cada microservicio encapsula el acceso a un servicio externo: un modelo de lenguaje, un servicio de OCR y un servicio de síntesis de voz. Un proceso adicional genera en el servidor el código HTML (\textit{HyperText Markup Language}) de las páginas públicas, técnica conocida como SSR (\textit{Server-Side Rendering}), para que los buscadores reciban su contenido completo. Por último, un \textit{proxy} inverso recibe las peticiones dirigidas a la aplicación y las reparte entre estos procesos. Cada proceso se ejecuta en un contenedor Docker y todos residen en un mismo servidor virtual en la nube. La Tabla~\ref{tab:resumen-informatica} resume estas características.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Resumen de los aspectos informáticos de la aplicación.}
+  \label{tab:resumen-informatica}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{10.4cm}}
+    \hline
+    \textbf{Aspecto} & \textbf{Descripción} \\
+    \hline
+    Tipo & Aplicación web SPA con API REST. Arquitectura mixta en el lado del servidor: un servidor monolítico y tres microservicios de IA. Páginas públicas generadas en el servidor (SSR). \\
+    Tecnologías & Servidor: Java 21, Spring Boot 4 y MySQL 8. Cliente: TypeScript y Angular 17. Microservicios: Python 3.11 y Flask. Servicios externos: DeepSeek, Google Cloud Vision, Google Cloud Text-to-Speech, Stripe, Brevo y Umami. \\
+    Herramientas & Visual Studio Code, Git y GitHub, Maven, npm y Angular CLI, draw.io, UptimeRobot y los paneles de administración de los servicios externos. \\
+    Control de calidad & Pruebas automáticas del servidor (JUnit, Mockito y REST Assured) y del cliente (Jasmine y Karma). \\
+    Despliegue & Contenedores Docker coordinados con Docker Compose en un servidor virtual de Hetzner Cloud, con Caddy como \textit{proxy} inverso y HTTPS. \\
+    Proceso de desarrollo & Iterativo e incremental. Repositorio Git en GitHub, con ramas de trabajo integradas mediante \textit{pull requests}. Despliegue manual mediante un guion. \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+El resto del capítulo se organiza en siete secciones. La Sección~\ref{sec:tecnologias} describe las tecnologías con las que se ejecuta la aplicación y la Sección~\ref{sec:herramientas}, las herramientas empleadas para desarrollarla. A continuación se presentan la arquitectura (el despliegue, el modelo del dominio, la API REST y la organización interna del servidor y del cliente), los aspectos más relevantes de la implementación, el control de calidad, el despliegue y, por último, el proceso de desarrollo.
+
+\section{Tecnologías}
+\label{sec:tecnologias}
+
+Esta sección describe las tecnologías que la aplicación necesita para ejecutarse, agrupadas según la parte del sistema a la que pertenecen. De cada una se indica su función en el proyecto y su página oficial. Las menos conocidas se explican con algo más de detalle. El desarrollo se ha apoyado principalmente en el material docente de las asignaturas Fundamentos de la Web \cite{fundamentosweb} y Desarrollo de Aplicaciones Web \cite{daw} del Grado en Ingeniería del Software, y en la documentación oficial de cada tecnología.
+
+\subsection{Servidor}
+
+El servidor concentra la lógica de negocio de la aplicación y se apoya en las tecnologías siguientes.
+
+\textbf{Java y Spring Boot.} El servidor está escrito en Java 21\footnote{\url{https://dev.java}}, una versión del lenguaje con soporte a largo plazo, y se apoya en Spring Boot 4\footnote{\url{https://spring.io/projects/spring-boot}}, un marco de trabajo (\textit{framework}) que simplifica la configuración y el arranque de las aplicaciones basadas en Spring. De su ecosistema se utilizan Spring MVC para exponer la API REST, Spring Security\footnote{\url{https://spring.io/projects/spring-security}} para la autenticación y la autorización, y Spring Data JPA\footnote{\url{https://spring.io/projects/spring-data-jpa}} para el acceso a los datos. Este último se apoya en Hibernate\footnote{\url{https://hibernate.org}}, que implementa la especificación JPA (\textit{Jakarta Persistence API}) y hace corresponder las clases Java del dominio con las tablas de la base de datos.
+
+\textbf{MySQL.} La información se almacena en una base de datos relacional MySQL~8\footnote{\url{https://www.mysql.com}}: los usuarios, los textos, el diccionario, las colecciones de vocabulario, el progreso de cada usuario y las entradas del blog.
+
+\textbf{JWT.} La sesión del usuario se mantiene mediante JWT (\textit{JSON Web Token}) \cite{rfc7519}, un formato estándar de credencial firmada que permite al servidor identificar al usuario en cada petición sin guardar el estado de la sesión. Se generan y se validan con la librería JJWT\footnote{\url{https://github.com/jwtk/jjwt}} y se envían al navegador en \textit{cookies} que el código del cliente no puede leer.
+
+\textbf{Jieba.} El chino se escribe sin espacios entre las palabras, por lo que dividir un texto en palabras exige un algoritmo específico. El servidor emplea para ello la versión para Java de Jieba\footnote{\url{https://github.com/huaban/jieba-analysis}}, una librería de segmentación de texto chino basada en un diccionario de frecuencias y en un modelo estadístico para las palabras que no figuran en él. Con ella se desglosa cada texto por palabras antes de buscar su pinyin y su traducción en el diccionario de la aplicación.
+
+\textbf{Caffeine.} Es una librería de caché en memoria para Java\footnote{\url{https://github.com/ben-manes/caffeine}}. El servidor la utiliza para conservar los audios ya generados y para llevar los contadores que limitan la frecuencia de determinadas peticiones.
+
+\textbf{Otras librerías.} MapStruct\footnote{\url{https://mapstruct.org}} genera el código que convierte las entidades del dominio en los objetos de transferencia de datos (DTO, del inglés \textit{Data Transfer Object}) que se intercambian a través de la API. Por su parte, jsoup\footnote{\url{https://jsoup.org}} filtra el código HTML de las entradas del blog antes de guardarlas, de modo que solo se conservan las etiquetas permitidas.
+
+\subsection{Cliente}
+
+El cliente es la parte de la aplicación que se ejecuta en el navegador del usuario.
+
+\textbf{TypeScript y Angular.} El cliente está escrito en TypeScript\footnote{\url{https://www.typescriptlang.org}}, un lenguaje que añade tipos estáticos a JavaScript, y utiliza Angular 17\footnote{\url{https://angular.dev}}, un marco de trabajo para construir aplicaciones SPA a partir de componentes. Todos los componentes de la aplicación son independientes (\textit{standalone}), que es el estilo por defecto de Angular desde esa versión.
+
+\textbf{Angular SSR, Node.js y Express.} El mismo código del cliente se ejecuta también en el servidor para generar el HTML de las páginas públicas. Las de contenido fijo se generan una sola vez, al construir la aplicación. Las que muestran datos de la base de datos se generan en cada petición mediante un proceso de Node.js 22\footnote{\url{https://nodejs.org}} que utiliza el servidor web Express\footnote{\url{https://expressjs.com}}.
+
+\textbf{Bootstrap.} Los estilos y los componentes visuales proceden de Bootstrap 5\footnote{\url{https://getbootstrap.com}}, que el navegador descarga de una red de distribución de contenidos (CDN, del inglés \textit{Content Delivery Network}).
+
+\textbf{Transloco.} Es una librería de internacionalización para Angular\footnote{\url{https://jsverse.gitbook.io/transloco}}. Carga los textos de la interfaz en español o en inglés mientras la aplicación se ejecuta, según el idioma que indica la dirección de la página.
+
+\textbf{Quill.} Es un editor de texto enriquecido\footnote{\url{https://quilljs.com}} que el administrador utiliza para redactar las entradas del blog.
+
+\subsection{Microservicios y servicios externos}
+
+Las funciones de IA se delegan en tres microservicios, que a su vez utilizan servicios de terceros. Los pagos, el correo electrónico y la analítica también se apoyan en servicios externos.
+
+\textbf{Python y Flask.} Los tres microservicios están escritos en Python 3.11\footnote{\url{https://www.python.org}} con Flask\footnote{\url{https://flask.palletsprojects.com}}, un marco de trabajo ligero para crear servicios web. Cada uno ofrece al servidor una pequeña API REST y no es accesible desde Internet.
+
+\textbf{DeepSeek.} Es el modelo de lenguaje\footnote{\url{https://www.deepseek.com}} que genera los textos graduados, sus títulos y sus descripciones, traduce las frases, completa las palabras que faltan en el diccionario y responde como tutor. Como su API es compatible con la de OpenAI, el microservicio de IA accede a él con la librería cliente de OpenAI.
+
+\textbf{Google Cloud Vision.} Es el servicio de OCR\footnote{\url{https://cloud.google.com/vision}} que extrae el texto chino de las fotografías que sube el usuario.
+
+\textbf{Google Cloud Text-to-Speech.} Es el servicio de síntesis de voz\footnote{\url{https://cloud.google.com/text-to-speech}} que convierte en audio los textos, las frases y las palabras, con una voz en chino mandarín generada por redes neuronales.
+
+\textbf{Stripe.} Es la pasarela de pago\footnote{\url{https://stripe.com}} que gestiona las suscripciones del plan Premium. El pago se realiza en una página alojada por Stripe, de modo que la aplicación no recibe ni almacena los datos de las tarjetas, y Stripe comunica el resultado al servidor mediante un \textit{webhook} firmado. El servidor se integra con ella a través de su librería oficial para Java.
+
+\textbf{Brevo.} Es el servicio de correo electrónico\footnote{\url{https://www.brevo.com}} con el que el servidor envía el mensaje de bienvenida, el enlace para recuperar la contraseña y el recordatorio diario de repaso.
+
+\textbf{Umami.} Es un servicio de analítica web\footnote{\url{https://umami.is}} que recoge datos agregados de las visitas sin utilizar \textit{cookies}.
+
+\subsection{Infraestructura de ejecución}
+
+Las tecnologías siguientes permiten ejecutar el conjunto de los procesos en el servidor de producción.
+
+\textbf{Docker y Docker Compose.} Cada proceso de la aplicación se ejecuta en un contenedor Docker\footnote{\url{https://www.docker.com}}. Docker Compose\footnote{\url{https://docs.docker.com/compose/}} permite definir en un único fichero los siete contenedores, la red interna que los comunica y sus volúmenes de datos, y arrancarlos de forma conjunta.
+
+\textbf{Caddy.} Es un servidor web\footnote{\url{https://caddyserver.com}} que actúa como \textit{proxy} inverso: entrega los ficheros estáticos del cliente y reenvía cada petición al servidor o al proceso de SSR según su ruta. Además, obtiene y renueva de forma automática los certificados TLS (\textit{Transport Layer Security}) de Let's Encrypt\footnote{\url{https://letsencrypt.org}}, necesarios para servir la aplicación por HTTPS.
+
+\section{Herramientas}
+\label{sec:herramientas}
+
+Esta sección recoge las herramientas empleadas para desarrollar, probar y explotar la aplicación. A diferencia de las tecnologías de la sección anterior, no forman parte de la aplicación en ejecución.
+
+\textbf{Visual Studio Code.} Es el entorno de desarrollo integrado (IDE, del inglés \textit{Integrated Development Environment}) con el que se ha escrito todo el código\footnote{\url{https://code.visualstudio.com}}. Mediante extensiones permite trabajar con los tres lenguajes del proyecto (Java, TypeScript y Python) desde una misma herramienta.
+
+\textbf{Git y GitHub.} El código se gestiona con el sistema de control de versiones Git\footnote{\url{https://git-scm.com}} y el repositorio se aloja en GitHub\footnote{\url{https://github.com}}, donde cada cambio se integra mediante una \textit{pull request}. Su uso se detalla en la sección dedicada al proceso de desarrollo.
+
+\textbf{Maven.} Gestiona las dependencias del servidor, lo compila, ejecuta sus pruebas y genera el fichero ejecutable\footnote{\url{https://maven.apache.org}}. El repositorio incluye un guion que descarga la versión adecuada de Maven, de modo que no es necesario instalarlo.
+
+\textbf{npm y Angular CLI.} El gestor de paquetes npm\footnote{\url{https://www.npmjs.com}} instala las dependencias del cliente. Angular CLI\footnote{\url{https://angular.dev/tools/cli}} es la herramienta de línea de comandos de Angular: construye la aplicación, la sirve durante el desarrollo y ejecuta sus pruebas.
+
+\textbf{Herramientas de pruebas del servidor.} Las pruebas automáticas del servidor se escriben con JUnit\footnote{\url{https://junit.org}}. Las pruebas unitarias utilizan Mockito\footnote{\url{https://site.mockito.org}} para sustituir las dependencias de la clase probada por objetos simulados. Las pruebas de la API REST utilizan REST Assured\footnote{\url{https://rest-assured.io}}, que envía peticiones reales al servidor arrancado y comprueba sus respuestas. Durante las pruebas, la base de datos MySQL se sustituye por H2\footnote{\url{https://www.h2database.com}}, una base de datos en memoria.
+
+\textbf{Herramientas de pruebas del cliente.} Las pruebas del cliente se escriben con Jasmine\footnote{\url{https://jasmine.github.io}} y se ejecutan en un navegador mediante Karma\footnote{\url{https://karma-runner.github.io}}.
+
+\textbf{draw.io.} Es un editor de diagramas\footnote{\url{https://www.drawio.com}} con el que se han elaborado los diagramas de esta memoria.
+
+\textbf{UptimeRobot.} Es un servicio de monitorización\footnote{\url{https://uptimerobot.com}} que consulta de forma periódica una dirección web y envía una alerta cuando deja de responder correctamente. Se ha utilizado para vigilar la aplicación en producción. Como la base de datos y los microservicios no son accesibles desde Internet, el servidor ofrece una operación de estado que los comprueba desde dentro: consulta la base de datos y llama a la operación de estado de que dispone cada microservicio. Si todos funcionan, responde con éxito; si alguno falla, responde con un código de error. De este modo, la caída de cualquiera de ellos genera un aviso, igual que la del propio servidor, que dejaría de responder. El servidor permite además consultar el estado de cada servicio por separado, por lo que se ha configurado un monitor para cada uno y la alerta indica cuál es el que ha fallado.
+
+\textbf{Consola de Google Cloud.} Es el panel web de administración de Google Cloud\footnote{\url{https://cloud.google.com/cloud-console}}. Se ha utilizado para activar los servicios de reconocimiento de texto y de síntesis de voz, crear la cuenta de servicio con la que los microservicios se identifican ante ellos y generar sus credenciales.
+
+\textbf{Panel de Hostinger.} El dominio de la aplicación se gestiona en Hostinger\footnote{\url{https://www.hostinger.com}}, cuyo panel se ha utilizado para configurar los registros del sistema de nombres de dominio (DNS, del inglés \textit{Domain Name System}) que dirigen el dominio al servidor.
+
+\textbf{Paneles de Stripe, Umami y Google Search Console.} El panel de Stripe permite consultar los pagos y las suscripciones, y dispone de un modo de pruebas\footnote{\url{https://docs.stripe.com/testing}} con el que se ha comprobado el proceso de pago sin realizar cargos reales. El panel de Umami muestra las visitas, y Google Search Console\footnote{\url{https://search.google.com/search-console/about}} permite comprobar cómo indexa el buscador las páginas públicas.
+
+\textbf{Overleaf.} Es el editor web de LaTeX\footnote{\url{https://www.overleaf.com}} con el que se ha escrito esta memoria.
+
+\textbf{Claude.} Es un asistente de inteligencia artificial desarrollado por Anthropic\footnote{\url{https://claude.com}}. Se ha utilizado como herramienta de apoyo a lo largo del proyecto: en la búsqueda de información, en la programación (escritura y revisión de código y de pruebas), en el diseño del estilo y de los textos de la web, y en la redacción y la revisión de la documentación.
+
+\section{Arquitectura}
+\label{sec:arquitectura}
+
+Esta sección describe la arquitectura de la aplicación desde cinco puntos de vista: los procesos que la componen y la forma en que se comunican, el modelo del dominio, la API REST y la organización interna del servidor y del cliente.
+
+\subsection{Despliegue}
+\label{sec:arquitectura-despliegue}
+
+La Figura~\ref{fig:arquitectura} muestra los procesos independientes de la aplicación y los protocolos con los que se comunican. Sigue la notación del nivel de contenedores del modelo C4~\cite{c4model}, en la que cada caja representa un proceso o un almacén de datos que se ejecuta por separado y cada flecha indica qué parte inicia la comunicación.
+
+\begin{figure}[p]
+  \centering
+  \makebox[\textwidth][c]{\includegraphics[width=1.15\textwidth]{{img/Final_Architecture.drawio}.pdf}}
+  \caption{Procesos de la aplicación y protocolos de comunicación (diagrama de contenedores del modelo C4).}
+  \label{fig:arquitectura}
+\end{figure}
+\clearpage
+
+La aplicación se compone de ocho procesos: la aplicación web, que se ejecuta en el navegador; el \textit{proxy} inverso, único punto de entrada desde Internet; el renderizador de páginas, que genera el HTML de las páginas públicas llamando a la API como lo haría el cliente; la API, que es el servidor monolítico; la base de datos, y los tres microservicios de IA, de OCR y de voz, cada uno de los cuales traslada las peticiones del servidor a su servicio externo.
+
+El navegador se comunica con el \textit{proxy} mediante HTTPS. Los procesos del servidor se comunican entre sí por HTTP a través de una red interna que no es accesible desde Internet, y la API accede a la base de datos mediante JDBC (\textit{Java Database Connectivity}). Las llamadas a los servicios externos van cifradas: con HTTPS y mensajes JSON en el caso de DeepSeek, Stripe y Brevo, y con el protocolo gRPC sobre TLS en el de los servicios de Google Cloud. Todas las comunicaciones son síncronas; no se emplean colas de mensajes.
+
+El navegador se comunica además de forma directa con tres sistemas externos: las redes de distribución de contenidos, Umami y la página de pago de Stripe. La única comunicación que inicia un sistema externo es el \textit{webhook} con el que Stripe notifica los pagos, que entra por el \textit{proxy} como cualquier otra petición. La infraestructura sobre la que se ejecutan estos procesos se describe en la sección dedicada al despliegue.
+
+\subsection{Modelo del dominio}
+\label{sec:modelo-dominio}
+
+El modelo del dominio está formado por 20 entidades persistentes. La Figura~\ref{fig:modelo-dominio} muestra todas ellas con sus relaciones y con los atributos principales de las más importantes.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{{img/Domain_Model.drawio}.pdf}
+  \caption{Modelo del dominio: entidades persistentes y relaciones entre ellas.}
+  \label{fig:modelo-dominio}
+\end{figure}
+
+Las entidades se agrupan en seis bloques:\vspace{-\topsep}
+\begin{itemize}
+    \item \textbf{Lectura.} \texttt{Text} es un texto de la biblioteca y \texttt{TextSentence}, cada una de las frases en que se divide. \texttt{Word} es una entrada del diccionario. Un texto no guarda una relación con sus palabras, porque estas se obtienen al segmentarlo.
+    \item \textbf{Vocabulario.} Cada usuario organiza su vocabulario en colecciones (\texttt{Collection}) de tarjetas (\texttt{Flashcard}). Una tarjeta une una palabra del diccionario con el texto en el que se guardó y almacena el estado de su repetición espaciada.
+    \item \textbf{Usuarios y actividad.} \texttt{User} contiene las credenciales, los roles, la fecha hasta la que está activo el plan Premium, los contadores de uso y las rachas de lectura. \texttt{ReadingLog} registra los textos que el usuario lee cada día.
+    \item {\interlinepenalty=10000 \textbf{Textos propios.} \texttt{UserText} pertenece a un usuario y, a diferencia de los textos de la biblioteca, guarda sus propias palabras (\texttt{UserTextWord}) y frases (\texttt{UserTextSentence}), que se calculan al crearlo.\par}
+    \item \textbf{Contenido público.} Las entradas del blog (\texttt{BlogPost}) con sus imágenes, los miembros del Salón de la Fama (\texttt{HallOfFameEntry}) con sus enlaces y el perfil del fundador (\texttt{FounderProfile}), dividido en secciones y elementos.
+    \item \textbf{Operación.} \texttt{AppUsage} lleva el contador diario del tope de uso común a toda la aplicación e \texttt{InfluencerPayment} registra los pagos atribuidos a cada código promocional.
+\end{itemize}
+
+Las imágenes se almacenan en la propia base de datos, como atributos binarios de la entidad a la que pertenecen.
+
+\subsection{API REST}
+\label{sec:api-rest}
+
+El servidor expone una API REST de 109 operaciones, agrupadas en 19 recursos. Todas las rutas comienzan por \texttt{/api}, salvo las de los mapas del sitio, y los datos se intercambian en formato JSON, excepto las imágenes y el audio. Cada operación tiene uno de tres niveles de acceso, que Spring Security aplica en función de la ruta y del método HTTP: 30 son públicas, 27 exigen haber iniciado sesión y 52 están reservadas al administrador.
+
+La Tabla~\ref{tab:api-recursos} resume los recursos. El listado completo de las operaciones de cada uno, junto con el formato JSON de los recursos principales, se recoge en el Anexo~\ref{anexo:api-rest}.
+
+\begin{table}[!htb]
+  \centering
+  \caption{Recursos de la API REST.}
+  \label{tab:api-recursos}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.2cm} >{\centering\arraybackslash}p{1.0cm} >{\raggedright\arraybackslash}p{5.4cm}}
+    \hline
+    \textbf{Recurso} & \textbf{Ruta base} & \textbf{Oper.} & \textbf{Contenido} \\
+    \hline
+    Autenticación & \texttt{/api/auth} & 5 & Inicio y cierre de sesión y recuperación de la contraseña \\
+    Usuarios & \texttt{/api/users} & 13 & Registro, perfil propio y gestión de las cuentas \\
+    Textos & \texttt{/api/texts} & 11 & Textos de la biblioteca \\
+    Palabras & \texttt{/api/words} & 5 & Diccionario de la aplicación \\
+    Colecciones & \texttt{/api/collections} & 7 & Colecciones de vocabulario y sus tarjetas \\
+    Repaso & \texttt{/api/flashcards} & 3 & Repaso de las tarjetas con repetición espaciada \\
+    Textos propios & \texttt{/api/my-texts} & 5 & Textos privados de cada usuario \\
+    Audio & \texttt{/api/tts} & 1 & Síntesis de voz \\
+    Tutor & \texttt{/api/chat} & 1 & Tutor de IA \\
+    Actividad & \texttt{/api/activity} & 2 & Rachas y estadísticas de lectura \\
+    Uso & \texttt{/api/usage} & 1 & Consumo del plan \\
+    Plan Premium & \texttt{/api/premium} & 3 & Suscripción de pago \\
+    Herramientas de IA & \texttt{/api/ai} & 2 & Generación de contenido para el administrador \\
+    Blog & \texttt{/api/blog} & 12 & Entradas del blog \\
+    Salón de la Fama & \texttt{/api/hall-of-fame} & 11 & Creadores de contenido que colaboran con el proyecto \\
+    Página del fundador & \texttt{/api/founder} & 17 & Perfil público del fundador \\
+    Códigos promocionales & \texttt{/api/influencers} & 5 & Códigos de descuento de los colaboradores \\
+    Estado & \texttt{/api/health} & 2 & Comprobación del estado de los servicios \\
+    Mapas del sitio & \texttt{/sitemap-*.xml} & 3 & Mapas del sitio para los buscadores \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+\subsection{Arquitectura del servidor}
+\label{sec:arquitectura-servidor}
+
+El servidor está organizado en capas. La Figura~\ref{fig:arquitectura-servidor} las muestra junto con algunas de las clases que intervienen en la gestión de las colecciones, de los textos y del audio.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{{img/Server_Architecture.drawio}.pdf}
+  \caption{Arquitectura por capas del servidor, con algunas de sus clases.}
+  \label{fig:arquitectura-servidor}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Seguridad.} Un filtro valida el JWT de cada petición antes de que llegue a los controladores, y una clase de configuración define el nivel de acceso de cada ruta.
+    \item \textbf{Controladores.} Reciben las peticiones HTTP, delegan el trabajo en los servicios y construyen la respuesta. Se organizan según los recursos de la API.
+    \item \textbf{Servicios.} Contienen la lógica de negocio y la comunicación con los microservicios y con los servicios externos.
+    \item \textbf{Repositorios.} Son interfaces de Spring Data JPA que dan acceso a la base de datos; su implementación se genera de forma automática.
+    \item \textbf{Entidades.} Son las clases del modelo del dominio descritas en la Sección~\ref{sec:modelo-dominio}.
+\end{itemize}
+
+Por lo general, los controladores no intercambian entidades con el cliente, sino DTO, y la conversión entre ambos la realizan clases generadas con MapStruct.
+
+\subsection{Arquitectura del cliente}
+\label{sec:arquitectura-cliente}
+
+El cliente se organiza en componentes y servicios, como muestra la Figura~\ref{fig:arquitectura-cliente}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{{img/Client_Architecture.drawio}.pdf}
+  \caption{Arquitectura del cliente, con algunas de sus clases.}
+  \label{fig:arquitectura-cliente}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Enrutador.} Asocia cada dirección de la aplicación con el componente que debe mostrarse.
+    \item \textbf{Componentes.} Cada uno corresponde a una pantalla o a un elemento reutilizable de la interfaz, como la cabecera o el botón de audio. No se comunican con el servidor directamente, sino a través de los servicios.
+    \item \textbf{Servicios.} Encapsulan las llamadas a la API, organizadas por recursos, y mantienen el estado que comparten varios componentes, como la sesión del usuario o la reproducción del audio.
+    \item \textbf{Acceso HTTP.} Los servicios utilizan el cliente HTTP de Angular. Cuando el código se ejecuta en el proceso de SSR, un interceptor dirige las peticiones a la dirección interna del servidor.
+\end{itemize}
+
+Los componentes obtienen los textos de la interfaz de Transloco, en el idioma activo.
+
+\section{Implementación}
+\label{sec:implementacion}
+
+Esta sección describe con más detalle cinco aspectos de la implementación: la segmentación del texto en la que se apoya el lector, la integración con el modelo de lenguaje, el algoritmo de repetición espaciada, el pago del plan Premium y un fallo en la generación de las páginas públicas. Los fragmentos de código proceden del repositorio y se muestran abreviados.
+
+\subsection{Segmentación del texto y lectura asistida}
+\label{sec:impl-segmentacion}
+
+El lector muestra cada texto dividido en palabras, con el pinyin y la traducción de cada una, como se veía en la Figura~\ref{fig:lector}. Cada vez que se abre un texto, el servidor lo prepara en dos pasos. Primero lo divide con Jieba, descrita en la Sección~\ref{sec:tecnologias}, que se utiliza en su modo preciso: cada carácter pertenece a una sola palabra y el resultado es una lista ordenada de palabras y signos de puntuación. Después busca cada elemento de esa lista en el diccionario de la aplicación, del que obtiene su pinyin y su traducción. El cliente recibe listas alineadas elemento a elemento y dibuja cada palabra con sus datos.
+
+\textbf{Dos diccionarios.} La dificultad principal es que en ese recorrido intervienen dos diccionarios distintos. Jieba decide dónde empieza y dónde acaba cada palabra con su propio diccionario de frecuencias, mientras que en el diccionario de la aplicación cada palabra se busca por coincidencia exacta. Jieba puede producir, por tanto, una palabra que la aplicación no tiene, y esa palabra aparecería en el lector sin pinyin ni traducción. Para evitarlo, antes de publicar un texto en la biblioteca el servidor ejecuta el método del Código~\ref{lst:validacion}: segmenta el texto, elimina las repeticiones y devuelve las palabras que no figuran en el diccionario. El formulario de publicación pide entonces al administrador que las dé de alta. Cuando el texto se genera con IA, el modelo de lenguaje propone además el pinyin y las traducciones de esas palabras. En los textos propios no interviene un administrador: las palabras que faltan se piden al modelo de lenguaje y se guardan únicamente con ese texto, sin incorporarse al diccionario común.
+
+\begin{lstlisting}[aboveskip=\bigskipamount, caption={Validación de un texto: palabras que faltan en el diccionario.}, label={lst:validacion}]
+public ValidationResultDTO validateText(String chineseText) {
+    List<String> segments =
+            jiebaService.segment(chineseText.replace("\n", ""));
+    List<String> missing = segments.stream()
+            .distinct()
+            .filter(word -> !word.isBlank())
+            .filter(word -> wordRepository.findByChinese(word).isEmpty())
+            .collect(Collectors.toList());
+    return new ValidationResultDTO(missing.isEmpty(), missing, segments);
+}
+\end{lstlisting}
+
+\textbf{Frases.} A partir de la lista de palabras, el servidor reconstruye las frases cerrando una cada vez que encuentra un signo de fin de frase. Al publicar un texto comprueba que el número de frases en chino coincide con el de las traducciones al español y al inglés, y lo rechaza si no es así. Esa comprobación garantiza que, en la vista por frases, cada frase se muestre con su traducción.
+
+\textbf{Saltos de línea.} El lector respeta los saltos de línea del texto original, y un salto puede caer en mitad de una palabra, por ejemplo en un texto extraído de una fotografía. Si cada línea se segmentara por separado, esa palabra quedaría partida en dos. Por eso el servidor retira primero los saltos, anotando tras qué carácter estaba cada uno (\texttt{breakAfterChar}), y segmenta el texto completo (\texttt{stripped}). El Código~\ref{lst:segmentacion} recorre después las palabras obtenidas y coloca cada salto detrás de la palabra que lo contenía. En un texto sin saltos de línea, el resultado es el mismo que el de la segmentación directa.
+
+\begin{lstlisting}[aboveskip=\bigskipamount, caption={Recolocación de los saltos de línea tras segmentar el texto completo.}, label={lst:segmentacion}]
+List<String> result = new ArrayList<>();
+int cursor = 0;
+int brIdx = 0;
+for (String seg : segment(stripped)) {
+    int start = stripped.indexOf(seg, cursor);
+    int end = start + seg.length();
+    result.add(seg);
+    boolean breakHere = false;
+    while (brIdx < breakAfterChar.size() && breakAfterChar.get(brIdx) < end) {
+        breakHere = true;
+        brIdx++;
+    }
+    if (breakHere) {
+        result.add(LINE_BREAK);
+    }
+    cursor = end;
+}
+return result;
+\end{lstlisting}
+
+\subsection{Integración con el modelo de lenguaje}
+\label{sec:impl-ia}
+
+El microservicio de IA ofrece al servidor siete operaciones: generar un texto de un nivel HSK, proponer su título y su descripción, traducir un texto completo o una lista de frases, definir palabras y conversar como tutor. Todas se resuelven con llamadas a DeepSeek. La dificultad de esta integración es que el modelo devuelve texto libre y no siempre responde igual a la misma petición, mientras que el servidor necesita datos con una forma exacta.
+
+\textbf{Una llamada al modelo.} El microservicio utiliza la librería cliente de \mbox{OpenAI}, configurada con la dirección de la API de DeepSeek y con una clave que se lee de una variable de entorno. Una petición consta del nombre del modelo y de una lista de mensajes, cada uno con un papel: \texttt{system} para las instrucciones que fijan el comportamiento del modelo, \texttt{user} para lo que escribe el usuario y \texttt{assistant} para las respuestas anteriores del modelo. La mayoría de las operaciones envían un único mensaje de usuario: una plantilla de instrucciones en la que se sustituyen los datos de la petición. La de generación de textos, por ejemplo, comienza así: ``Genera un texto en chino mandarín de nivel \texttt{\{level\}} para aprender chino. El texto debe tener entre 3 y 6 frases''.
+
+El tutor, en cambio, mantiene una conversación, y el Código~\ref{lst:llamada} muestra la función que lo atiende. Sus instrucciones incluyen la palabra consultada, su frase, el texto completo y su traducción. Como el modelo no conserva nada entre una llamada y la siguiente, el cliente envía en cada turno la conversación completa, y la función la traslada a la lista de mensajes. La respuesta se lee del primer elemento de \texttt{choices}.
+
+\begin{lstlisting}[language=Python, aboveskip=\bigskipamount, caption={Llamada a DeepSeek para una conversación con el tutor.}, label={lst:llamada}]
+def call_deepseek_chat(system_prompt: str, history: list) -> str:
+    client = OpenAI(api_key=DEEPSEEK_API_KEY, base_url=DEEPSEEK_API_URL)
+    messages = [{"role": "system", "content": system_prompt}]
+    for m in history:
+        role = m.get("role")
+        content = (m.get("content") or "").strip()
+        if role in ("user", "assistant") and content:
+            messages.append({"role": role, "content": content})
+    response = client.chat.completions.create(
+        model="deepseek-chat",
+        messages=messages,
+        stream=False
+    )
+    return response.choices[0].message.content.strip()
+\end{lstlisting}
+
+\textbf{Respuestas con formato.} Las operaciones que devuelven datos piden al modelo un objeto JSON con unos campos concretos y utilizan el modo JSON de DeepSeek\footnote{\url{https://api-docs.deepseek.com/guides/json_mode}}, con el que el modelo responde con un objeto JSON, aunque sin garantía de que contenga los campos pedidos. Por eso el microservicio valida cada respuesta antes de aceptarla: comprueba que están todos los campos y que no están vacíos y, si la respuesta no es válida, repite la petición una vez antes de devolver un error. Al definir palabras descarta las entradas incompletas y las de palabras no solicitadas, y devuelve el resto en el orden de la petición.
+
+\textbf{Alineación de las traducciones.} Las traducciones se piden frase a frase, y no en una sola llamada, para que el resultado tenga siempre el mismo número de elementos que la entrada y en el mismo orden. Si la traducción de una frase falla, su posición queda vacía y el resto no se ve afectado. Del mismo modo, cuando el modelo omite alguna de las palabras que debía definir para un texto propio, el servidor repite la petición una vez, solo con las que faltan.
+
+\textbf{El idioma del tutor.} El 4 de septiembre de 2026 se detectó que el tutor respondía a veces íntegramente en chino a un usuario que tenía la interfaz en inglés, es decir, con una explicación que ese usuario no podía leer. El fallo era intermitente y no pudo reproducirse a voluntad, lo que dificultó su diagnóstico. Se comprobó que el idioma se transmitía correctamente desde el cliente hasta el microservicio. La causa estaba en las instrucciones enviadas al modelo: la única indicación sobre el idioma era una línea al final de un mensaje formado en su mayor parte por texto en chino (la palabra, su frase y el texto completo), y el modelo la ignoraba en ocasiones.
+
+Como el comportamiento del modelo no se puede garantizar solo con instrucciones, la solución combina tres medidas, que se aprecian en el Código~\ref{lst:tutor}:
+
+\begin{enumerate}
+    \item La indicación del idioma se sitúa al principio y al final de las instrucciones, y se repite como recordatorio en el último mensaje del usuario.
+    \item Cada respuesta se comprueba: si contiene más caracteres chinos que letras latinas, se considera escrita en chino y se pide al modelo que la reescriba.
+    \item Si la segunda respuesta sigue en chino, se traduce con una llamada adicional.
+\end{enumerate}
+
+\begin{lstlisting}[language=Python, caption={Comprobación del idioma de la respuesta del tutor.}, label={lst:tutor}]
+def chat_in_language(system_prompt: str, history: list, lang: str) -> str:
+    reply = call_deepseek_chat(system_prompt,
+                               with_language_reminder(history, lang))
+    if not reply or not is_written_in_chinese(reply):
+        return reply
+
+    retry_history = with_language_reminder(
+        history + [{"role": "assistant", "content": reply},
+                   {"role": "user", "content": CHAT_REWRITE[lang]}],
+        lang)
+    rewritten = call_deepseek_chat(system_prompt, retry_history)
+    if rewritten and not is_written_in_chinese(rewritten):
+        return rewritten
+
+    translated = call_deepseek(PROMPT_TRANSLATE_REPLY
+                               .replace("{language_full}", CHAT_LANGUAGES[lang])
+                               .replace("{reply}", rewritten or reply))
+    return translated or rewritten or reply
+\end{lstlisting}
+
+Las llamadas adicionales solo se producen cuando el modelo falla, de modo que el funcionamiento habitual no cambia. La comprobación distingue el chino de los otros dos idiomas, pero no el español del inglés.
+
+Los microservicios de OCR y de voz son más sencillos: cada uno ofrece una única operación, que traslada a Google Cloud Vision o a Google Cloud Text-to-Speech.
+
+\subsection{Repetición espaciada}
+\label{sec:impl-repaso}
+
+El repaso de las tarjetas se basa en SM-2\footnote{\url{https://super-memory.org/english/ol/sm2.htm}}, el algoritmo de repetición espaciada del programa SuperMemo, que alarga el tiempo entre dos repasos de una tarjeta a medida que el usuario la recuerda. Cada tarjeta almacena cuatro datos: el número de repasos superados de forma consecutiva, un factor de facilidad, el intervalo actual en días y la fecha del próximo repaso.
+
+\begingroup\displaywidowpenalty=10000 Los cuatro botones del repaso equivalen a una calificación $q$: 0 para ``Otra vez'', 3 para ``Difícil'', 4 para ``Bien'' y 5 para ``Fácil''. Con ella, el servidor actualiza la tarjeta como muestra el Código~\ref{lst:sm2}. Si la respuesta es un fallo ($q<3$), la tarjeta vuelve a empezar. En caso contrario, el intervalo es de un día en el primer repaso superado, de seis días en el segundo y, a partir del tercero, el intervalo anterior multiplicado por el factor de facilidad $f$. Este factor empieza en 2,5 y se corrige después de cada repaso con la fórmula de SM-2, sin bajar nunca de 1,3:
+\[
+f' = f + 0{,}1 - (5-q)\,\bigl(0{,}08 + 0{,}02\,(5-q)\bigr)
+\]\endgroup
+Así, ``Fácil'' lo aumenta en 0,10, ``Bien'' lo deja igual, ``Difícil'' lo reduce en 0,14 y ``Otra vez'' en 0,80.
+
+\begin{lstlisting}[aboveskip=\bigskipamount, caption={Actualización de una tarjeta tras un repaso.}, label={lst:sm2}]
+if (quality < 3) {
+    repetitions = 0;
+    interval = 0;
+} else {
+    if (repetitions == 0) {
+        interval = 1;
+    } else if (repetitions == 1) {
+        interval = 6;
+    } else {
+        interval = (int) Math.round(interval * ease);
+    }
+    repetitions++;
+}
+
+ease = ease + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
+if (ease < MIN_EASE) {
+    ease = MIN_EASE;
+}
+
+LocalDate nextDue = LocalDate.now().plusDays(interval);
+\end{lstlisting}
+
+La Tabla~\ref{tab:sm2-intervalos} muestra el efecto con una tarjeta nueva a la que se responde siempre lo mismo: las tres respuestas comparten los dos primeros intervalos y se separan a partir del tercero.
+
+\begin{table}[H]
+  \centering
+  \caption{Intervalo en días tras cada repaso de una tarjeta nueva, según la respuesta.}
+  \label{tab:sm2-intervalos}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{3.2cm} >{\centering\arraybackslash}p{1.5cm} >{\centering\arraybackslash}p{1.5cm} >{\centering\arraybackslash}p{1.5cm} >{\centering\arraybackslash}p{1.5cm} >{\centering\arraybackslash}p{1.5cm}}
+    \hline
+    \textbf{Respuesta} & \textbf{1.º} & \textbf{2.º} & \textbf{3.º} & \textbf{4.º} & \textbf{5.º} \\
+    \hline
+    Siempre ``Difícil'' & 1 & 6 & 13 & 27 & 52 \\
+    Siempre ``Bien'' & 1 & 6 & 15 & 38 & 95 \\
+    Siempre ``Fácil'' & 1 & 6 & 16 & 45 & 131 \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+La implementación difiere del algoritmo original en tres detalles. Utiliza cuatro de sus seis calificaciones, una por botón. Reduce el factor de facilidad también cuando la respuesta es un fallo, de modo que los intervalos de una tarjeta fallada crecen después más despacio. Y, dentro de una misma sesión, solo vuelve a mostrar las tarjetas falladas, que regresan al final de la cola hasta que se superan.
+
+Se consideran pendientes las tarjetas cuya fecha de repaso es la del día o una anterior, y las que todavía no tienen fecha, sea cual sea su colección. Las tarjetas creadas antes de incorporar esta función carecían de estos datos y se tratan como tarjetas nuevas. Antes de actualizar una tarjeta, el servidor comprueba que pertenece al usuario que la califica y que la calificación está entre 0 y 5.
+
+\subsection{Pago del plan Premium}
+\label{sec:impl-pago}
+
+El pago se apoya en Stripe Checkout\footnote{\url{https://docs.stripe.com/payments/checkout}}, la página de pago alojada por Stripe. El proceso tiene cuatro pasos:
+
+\begin{enumerate}
+    \item El usuario elige el plan mensual o el anual. El servidor crea en Stripe una sesión de pago en modo suscripción, a la que asocia el identificador del usuario. El precio lo determina el servidor a partir de su configuración, no el cliente.
+    \item El navegador se dirige a la página de Stripe, donde el usuario introduce los datos de pago.
+    \item Stripe devuelve al usuario a la aplicación.
+    \item Stripe notifica el pago al servidor mediante un \textit{webhook}, y solo entonces se activa el plan.
+\end{enumerate}
+
+La activación depende del cuarto paso, y no del tercero, por dos razones. La vuelta del usuario a la aplicación no sirve como prueba del pago: puede no producirse, si cierra el navegador, y cualquiera puede visitar esa dirección sin haber pagado. Además, las renovaciones y las cancelaciones ocurren sin que el usuario esté presente, y solo Stripe puede comunicarlas.
+
+\textbf{Estado del plan.} El plan no se guarda como un indicador, sino como una fecha de caducidad: un usuario es Premium mientras esa fecha sea futura. La misma fecha sirve para las suscripciones de pago y para las concesiones de un administrador, y hace que el final de una suscripción no requiera ninguna acción, porque el plan termina cuando llega la fecha. Como cada notificación se aplica escribiendo los valores que contiene, recibir dos veces la misma no altera el resultado.
+
+\textbf{Verificación de la firma.} La ruta del \textit{webhook} es pública, porque Stripe no puede iniciar sesión en la aplicación, así que cualquiera podría enviarle una notificación falsa. Para impedirlo, Stripe firma cada notificación con un secreto que solo conocen Stripe y el servidor, y envía la firma en la cabecera \texttt{Stripe-Signature}\footnote{\url{https://docs.stripe.com/webhooks}}. El servidor la comprueba con la librería de Stripe antes de leer el contenido. La firma se calcula sobre el cuerpo exacto de la petición, por lo que el controlador del Código~\ref{lst:webhook} lo recibe como texto, sin convertirlo antes en un objeto. Si la firma no es válida, responde con un error 400. Ante cualquier otro error responde con un error 500, para que Stripe repita el envío más tarde.
+
+\vspace{4pt}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[aboveskip=0pt, caption={Controlador que recibe las notificaciones de Stripe.}, label={lst:webhook}]
+@PostMapping("/webhook")
+public ResponseEntity<String> webhook(@RequestBody String payload,
+        @RequestHeader(value = "Stripe-Signature", required = false)
+        String signature) {
+    try {
+        stripeService.handleWebhook(payload, signature);
+        return ResponseEntity.ok("");
+    } catch (SignatureVerificationException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body("Invalid signature");
+    } catch (StripeException e) {
+        log.error("Stripe webhook processing failed", e);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Webhook error");
+    } catch (Exception e) {
+        log.error("Unexpected webhook error", e);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("Webhook error");
+    }
+}
+\end{lstlisting}
+\end{minipage}\par\medskip
+
+\textbf{Eventos.} Una vez verificada la notificación, el servidor actúa según el tipo de evento, como resume la Tabla~\ref{tab:stripe-eventos}, y descarta los demás tipos.
+
+\begin{table}[H]
+  \centering
+  \caption{Eventos de Stripe que procesa el servidor.}
+  \label{tab:stripe-eventos}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{5.4cm} >{\raggedright\arraybackslash}p{8.2cm}}
+    \hline
+    \textbf{Evento} & \textbf{Efecto} \\
+    \hline
+    \texttt{checkout.session.completed} & Primer pago: activa el plan hasta el final del periodo pagado y guarda los identificadores del cliente y de la suscripción en Stripe \\
+    \texttt{customer.subscription.created} \texttt{customer.subscription.updated} & Si la suscripción está activa, actualiza la fecha de fin del plan, con lo que se aplican las renovaciones; si está cancelada o impagada, desvincula la suscripción \\
+    \texttt{customer.subscription.deleted} & Desvincula la suscripción; el usuario conserva el plan hasta la fecha que ya ha pagado \\
+    \texttt{invoice.paid} & En las renovaciones, registra el pago para el cálculo de las comisiones de los colaboradores \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+\textbf{Versiones de la API de Stripe.} La librería de Stripe convierte el contenido de cada notificación en objetos de Java, pero esa conversión depende de que la versión de la API con la que Stripe genera la notificación coincida con la que espera la librería. Para que el \textit{webhook} siga funcionando cuando la cuenta de Stripe utiliza una versión más reciente, el servidor lee directamente del JSON los campos que necesita, cuyos nombres son estables entre versiones, y busca la fecha de fin del periodo en los dos lugares en los que puede aparecer.
+
+\textbf{Bajas.} Cuando un usuario elimina su cuenta, o un administrador la elimina o le retira el plan, el servidor cancela también la suscripción en Stripe. De lo contrario, Stripe seguiría cobrando al usuario en cada renovación.
+
+\subsection{Un fallo en la generación de las páginas públicas}
+\label{sec:impl-paginas}
+
+\textbf{Punto de partida.} En una aplicación SPA, el servidor envía un documento HTML casi vacío y la página se construye en el navegador. Un buscador, o una red social que prepara la vista previa de un enlace, necesita en cambio recibir el HTML ya completo, y las páginas públicas son la vía por la que llegan los nuevos usuarios. Por eso su HTML se genera de antemano, de una de las dos formas que resume la Tabla~\ref{tab:modos-pagina}, y el \textit{proxy} inverso decide por la ruta cuál corresponde a cada petición. El contenido de las páginas privadas se construye en el navegador, porque exigen iniciar sesión y los buscadores no las indexan.
+
+\begin{table}[H]
+  \centering
+  \caption{Formas de generar el HTML de las páginas públicas.}
+  \label{tab:modos-pagina}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{3.2cm}}
+    \hline
+    \textbf{Forma} & \textbf{Cuándo se genera} & \textbf{Páginas} & \textbf{Quién responde} \\
+    \hline
+    Prerenderizado & Una sola vez, al construir la aplicación & De contenido fijo: inicio, guía de iniciación, prueba de nivel y páginas legales & El \textit{proxy}, que entrega un fichero \\
+    SSR & En cada petición & Con datos de la base de datos: textos y sus listados, blog, Salón de la Fama y página del fundador & El proceso de SSR, que consulta la API \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+\textbf{El fallo.} El 30 de julio de 2026 se añadieron dos páginas del segundo tipo: el listado del blog y el del Salón de la Fama. Las dos mostraban sus datos en el navegador, pero el HTML que devolvía el servidor contenía una lista vacía o un mensaje de error de carga. Era, por tanto, un fallo que no veía quien usaba la aplicación: solo afectaba al HTML inicial, que es precisamente lo que reciben los buscadores.
+
+\textbf{Diagnóstico.} El mensaje de error fue la pista. Una página generada en el momento de la petición con la base de datos vacía habría mostrado una lista vacía, no un error de carga, de modo que aquel HTML tenía que haberse generado en otro momento. La causa resultó ser la suma de dos comportamientos automáticos de Angular:
+
+\begin{itemize}
+    \item Al construir la aplicación, Angular prerenderiza todas las rutas sin parámetros que encuentra, sin distinguir las de contenido fijo de las demás. Generó así un fichero HTML para cada uno de los dos listados, y lo hizo durante la construcción, cuando la API no está disponible, por lo que el fichero recogía el estado de error.
+    \item Antes de generar una página, el motor de SSR de Angular comprueba si existe un fichero prerenderizado para esa ruta y, si lo encuentra, lo devuelve tal cual.
+\end{itemize}
+
+El \textit{proxy} enviaba correctamente las peticiones al proceso de SSR, pero este respondía siempre con el fichero creado durante la construcción. Las páginas de detalle, como la de un texto o la de una entrada del blog, no tenían el problema porque sus rutas llevan un parámetro y Angular no puede prerenderizarlas. Y en el navegador el fallo pasaba inadvertido porque la aplicación, al arrancar, volvía a pedir los datos y completaba la lista.
+
+\textbf{Solución.} Al terminar la construcción, un guion elimina los ficheros prerenderizados de las rutas que deben generarse en cada petición, y avisa si alguno de los que espera no existe. Sin el fichero, el motor de SSR genera la página con los datos del momento. El guion forma parte de la orden de construcción que utiliza el despliegue, por lo que no depende de que alguien recuerde ejecutarlo. La corrección se publicó al día siguiente y, a continuación, se pasaron a SSR las demás páginas con datos de la base de datos que hasta entonces se prerenderizaban, como los listados de textos. El guion retira hoy veinte ficheros: diez rutas en cada idioma.
+
+Eliminar los ficheros después de generarlos puede parecer un rodeo, pero la configuración de Angular 17 solo admite dos opciones para el prerenderizado: descubrir las rutas de forma automática y añadir una lista de rutas adicionales. No permite excluir rutas concretas. La alternativa era desactivar el descubrimiento automático y mantener a mano la lista de todas las páginas de contenido fijo, en los dos idiomas, con el riesgo de que una página olvidada dejara de prerenderizarse sin que nada lo advirtiera. Con el guion, la regla general sigue siendo prerenderizar y las excepciones quedan recogidas en una lista breve. Las versiones posteriores de Angular permiten declarar la forma de generación de cada ruta\footnote{\url{https://angular.dev/guide/ssr}}, lo que haría innecesario el guion, pero adoptarlas exige actualizar el \textit{framework}.
+
+\textbf{Prevención.} Del fallo salieron dos reglas, recogidas en la guía de desarrollo del repositorio. Toda página pública que muestre datos de la base de datos se genera en cada petición. Y su comprobación se hace sobre el HTML que devuelve el servidor y con datos reales, no sobre lo que muestra el navegador.
+
+\section{Control de calidad}
+\label{sec:control-calidad}
+
+El control de calidad de ChineseReads se basa en pruebas automáticas del servidor, del cliente y del microservicio de IA. Son 629 pruebas en total. Esta sección describe los tipos de pruebas, las funcionalidades que comprueban, el resultado de su ejecución y el tamaño del código.
+
+\subsection{Tipos de pruebas}
+\label{sec:tipos-pruebas}
+
+La Tabla~\ref{tab:tipos-pruebas} resume las pruebas de cada parte del sistema. Las herramientas del servidor y del cliente se han presentado en la Sección~\ref{sec:herramientas}. Las pruebas del microservicio de IA utilizan \texttt{unittest}\footnote{\url{https://docs.python.org/3/library/unittest.html}}, el módulo de pruebas de la biblioteca estándar de Python.
+
+\begin{table}[H]
+  \centering
+  \caption{Pruebas automáticas de cada parte del sistema.}
+  \label{tab:tipos-pruebas}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{4.9cm} r r}
+    \hline
+    \textbf{Parte} & \textbf{Tipo de prueba} & \textbf{Qué comprueba} & \textbf{Clases} & \textbf{Pruebas} \\
+    \hline
+    Servidor & Unitarias & Una clase aislada, con sus dependencias simuladas & 26 & 193 \\
+     & De integración & Un servicio junto con la base de datos & 2 & 11 \\
+     & De la API REST & La aplicación completa, mediante peticiones HTTP & 15 & 77 \\
+     & De la capa web & Un controlador, con su microservicio simulado & 2 & 10 \\
+     & De arranque & El arranque de la aplicación & 1 & 1 \\
+    Cliente & De componentes & Un componente aislado, con sus servicios simulados & 37 & 236 \\
+     & De servicios, utilidades y datos & Lógica sin interfaz & 12 & 70 \\
+    Microservicio de IA & Unitarias & Cada operación, con la llamada al modelo simulada & 1 & 31 \\
+    \hline
+    \textbf{Total} & & & \textbf{96} & \textbf{629} \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+\textbf{Servidor.} Las pruebas unitarias comprueban una clase aislada, casi siempre un servicio, y sustituyen sus dependencias por objetos simulados. Con ellas se verifica la lógica de la aplicación: por ejemplo, los intervalos de la repetición espaciada, las cuotas de cada plan o el tratamiento de las notificaciones de Stripe. Las pruebas de integración ejecutan un servicio junto con la capa de persistencia. Las pruebas de la API REST arrancan la aplicación completa y le envían peticiones HTTP. Además del resultado de cada operación, comprueban los permisos: que una petición sin sesión se rechaza y que un usuario registrado no puede utilizar las operaciones de administración. Las pruebas de la capa web ejercitan los controladores del tutor y del audio con el microservicio correspondiente simulado, de modo que no realizan llamadas a los servicios externos. Por último, una prueba comprueba que la aplicación arranca con su configuración por defecto.
+
+\textbf{Cliente.} Las pruebas de componentes crean cada componente de forma aislada, con los servicios de los que depende sustituidos por objetos simulados, por lo que no necesitan el servidor. Comprueban el estado del componente y el HTML que genera ante las acciones del usuario: por ejemplo, que el lector abre la ventana de una palabra al pulsarla o que el formulario de registro no se envía si algún campo no es válido. El resto de las pruebas comprueba lógica sin interfaz: servicios, funciones auxiliares y datos fijos, como el banco de preguntas de la prueba de nivel.
+
+\textbf{Microservicio de IA.} Sus pruebas sustituyen la llamada al modelo de lenguaje por respuestas preparadas, correctas e incorrectas, y comprueban el comportamiento descrito en la Sección~\ref{sec:impl-ia}: la validación del formato, el reintento, la alineación de las traducciones y la comprobación del idioma del tutor.
+
+\subsection{Funcionalidades probadas}
+\label{sec:funcionalidades-probadas}
+
+Las funcionalidades de la aplicación están numeradas en el Anexo~\ref{anexo:funcionalidades-detalladas}. La Tabla~\ref{tab:trazabilidad} relaciona con ellas las pruebas, agrupadas en las mismas áreas del anexo. De cada área se citan algunas clases de prueba como ejemplo; el número de pruebas es el de todas las clases del área, citadas o no. Las pruebas del microservicio de IA se reparten entre la lectura (el tutor y los textos propios) y la administración (la generación de textos). La última fila reúne las pruebas sin una funcionalidad concreta: arranque, estado de los servicios, posicionamiento en buscadores y páginas de error.
+
+\begin{table}[H]
+  \centering
+  \caption{Pruebas por área funcional.}
+  \label{tab:trazabilidad}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{5.6cm} r}
+    \hline
+    \textbf{Área} & \textbf{Funcionalidades} & \textbf{Clases de prueba (ejemplos)} & \textbf{Pruebas} \\
+    \hline
+    Lectura & F01, F05, F06, F17, F25, F39 & \texttt{TextServiceTest}, \texttt{JiebaServiceTest}, \texttt{text.component.spec.ts} & 151 \\
+    Vocabulario y repaso & F07, F08, F09, F26 & \texttt{FlashcardServiceTest}, \texttt{collections.component.spec.ts} & 22 \\
+    Iniciación y nivel & F28, F29 & \texttt{hsk-level-test.spec.ts}, \texttt{learn-tones.component.spec.ts} & 25 \\
+    Cuenta y progreso & F02, F03, F04, F24, F27, F34, F35, F36, F38, F40 & \texttt{SignupApiTest}, \texttt{PasswordResetApiTest}, \texttt{ActivityServiceTest}, \texttt{signup.component.spec.ts} & 143 \\
+    Plan Premium & F20, F23 & \texttt{StripeServiceTest}, \texttt{UsageServiceTest} & 46 \\
+    Administración & F12, F13, F14, F18, F19, F22, F33 & \texttt{InfluencerServiceTest}, \texttt{upload-text.component.spec.ts}, \texttt{word-manager.component.spec.ts} & 107 \\
+    Contenido público & F30, F31, F32 & \texttt{BlogApiTest}, \texttt{HallOfFameApiTest}, \texttt{blog-post.component.spec.ts} & 83 \\
+    Comunes & & \texttt{SitemapApiTest}, \texttt{seo.service.spec.ts} & 52 \\
+    \hline
+    \textbf{Total} & & & \textbf{629} \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+\subsection{Resultados}
+\label{sec:resultados-pruebas}
+
+\textbf{Ejecución.} Las pruebas se ejecutan en local con una orden por cada parte del sistema y, desde la fase final del proyecto, también de forma automática. Un flujo de GitHub Actions\footnote{\url{https://docs.github.com/actions}} las ejecuta en cada \textit{pull request} dirigida a la rama principal y en cada cambio de esa rama, con un trabajo para el servidor, otro para el cliente y otro para el microservicio de IA. La Figura~\ref{fig:ci} muestra la ejecución correspondiente a la última versión del código, en la que se superan todas las pruebas.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{img/pantalla-ci.png}
+  \caption{Ejecución de las pruebas en GitHub Actions, con un trabajo por cada parte del sistema.}
+  \label{fig:ci}
+\end{figure}
+
+\textbf{Cobertura.} La cobertura de líneas es del 61,9\,\% en el servidor, medida con JaCoCo\footnote{\url{https://www.jacoco.org/jacoco}}, y del 61,5\,\% en el cliente, medida con el informe de cobertura de Karma.
+
+\subsection{Tamaño del código}
+\label{sec:tamano-codigo}
+
+La Tabla~\ref{tab:tamano-codigo} recoge el tamaño del código por tecnología, separando el de la aplicación del de las pruebas. Se cuentan los ficheros fuente del repositorio y todas sus líneas, incluidos los comentarios y las líneas en blanco.
+
+\begin{table}[H]
+  \centering
+  \caption{Tamaño del código de la aplicación y de las pruebas.}
+  \label{tab:tamano-codigo}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{3.6cm} r r r r}
+    \hline
+     & & \multicolumn{2}{c}{\textbf{Aplicación}} & \multicolumn{2}{c}{\textbf{Pruebas}} \\
+    \textbf{Tecnología} & \textbf{Uso} & \textbf{Ficheros} & \textbf{Líneas} & \textbf{Ficheros} & \textbf{Líneas} \\
+    \hline
+    Java & Servidor & 146 & 12\,583 & 46 & 6\,723 \\
+    TypeScript & Cliente & 83 & 10\,435 & 49 & 4\,509 \\
+    HTML & Plantillas del cliente & 44 & 5\,128 & & \\
+    SCSS & Estilos del cliente & 44 & 6\,062 & & \\
+    Python & Microservicios de IA & 3 & 632 & 1 & 360 \\
+    \hline
+    \textbf{Total} & & \textbf{320} & \textbf{34\,840} & \textbf{96} & \textbf{11\,592} \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+\section{Despliegue}
+\label{sec:despliegue}
+
+Esta sección describe cómo se empaqueta y se distribuye la aplicación, el entorno en el que se ejecuta y el procedimiento de despliegue, incluidas las copias de seguridad. Los procesos de la aplicación y sus protocolos de comunicación se han presentado en la Sección~\ref{sec:arquitectura-despliegue}; aquí se añade la infraestructura sobre la que se ejecutan.
+
+\subsection{Empaquetado y distribución}
+\label{sec:empaquetado}
+
+La aplicación se empaqueta en siete contenedores Docker, definidos en un único fichero de Docker Compose. Cuatro utilizan una imagen propia, que se construye a partir del código del repositorio con un \texttt{Dockerfile}: el servidor y los tres microservicios. La imagen del servidor se construye en dos etapas: la primera compila el código con Maven y la segunda copia el fichero ejecutable resultante en una imagen que solo contiene el entorno de ejecución de Java 21, de modo que la imagen final no incluye el código fuente ni las herramientas de compilación. Las de los microservicios parten de la imagen oficial de Python 3.11, instalan las dependencias de cada uno y copian su código.
+
+Los otros tres contenedores utilizan imágenes oficiales sin modificar, descargadas de Docker Hub: las de Caddy, Node.js y MySQL. Estas imágenes solo contienen el programa genérico; lo que es propio de la aplicación se les proporciona desde fuera, montando en el contenedor ficheros de la máquina. Así ocurre con el cliente: en lugar de empaquetarse en una imagen, se construye con Angular CLI en la máquina de producción y la carpeta resultante se monta en el contenedor de Caddy, que entrega los ficheros estáticos, y en el de Node.js, que ejecuta el proceso de SSR. La configuración del \textit{proxy} se monta del mismo modo.
+
+Las claves de los servicios externos no forman parte de las imágenes ni del repositorio: se proporcionan a los contenedores al arrancarlos.
+
+Las imágenes propias no se publican en un registro como Docker Hub: con una única máquina de destino, se construyen en ella a partir del código. Lo que se distribuye es, por tanto, el repositorio, que contiene todo lo necesario para construir y arrancar la aplicación salvo los ficheros de claves. Sus versiones se publican en GitHub, donde se encuentra la versión 1.0.0\footnote{\url{https://github.com/codeurjc-students/2025-ChineseTexts/releases/tag/v1.0.0}}.
+
+\subsection{Entorno de producción}
+\label{sec:entorno-despliegue}
+
+La aplicación se ejecuta en un servidor virtual de Hetzner Cloud\footnote{\url{https://www.hetzner.com/cloud}}, un proveedor elegido por su precio. En Europa solo tiene centros de datos en Alemania y Finlandia, ambos en la Unión Europea. La máquina está en Helsinki, dispone de 8 GB de memoria y utiliza Ubuntu como sistema operativo. La Figura~\ref{fig:despliegue} muestra esta infraestructura con la notación de despliegue del modelo C4~\cite{c4model}.
+
+\begin{figure}[p]
+  \centering
+  \makebox[\textwidth][c]{\rotatebox{90}{\begin{minipage}{0.96\textheight}
+    \centering
+    \includegraphics[width=\linewidth]{{img/Deployment_Infrastructure_Final.drawio}.pdf}
+    \caption{Infraestructura de producción (diagrama de despliegue del modelo C4).}
+    \label{fig:despliegue}
+  \end{minipage}}}
+\end{figure}
+
+De los siete contenedores, solo el de Caddy publica puertos en la máquina: el 80 y el 443. Las peticiones que llegan por HTTP se redirigen a HTTPS. Los demás contenedores solo son accesibles desde la red interna de Docker, en la que se localizan por su nombre. Los datos de MySQL residen en un volumen de Docker, por lo que se conservan aunque el contenedor se elimine y se vuelva a crear. Las imágenes de la aplicación se guardan también en la base de datos, de modo que no hace falta un almacén de ficheros aparte.
+
+Mientras la aplicación está en marcha, Docker vuelve a arrancar de forma automática cualquier contenedor cuyo proceso termine por un fallo. Si el proceso de SSR no responde, Caddy entrega en su lugar la aplicación SPA, de modo que las páginas siguen funcionando para los usuarios. Los monitores descritos en la Sección~\ref{sec:herramientas} avisan si alguno de los servicios deja de responder.
+
+No se ha utilizado ninguna tecnología de infraestructura como código: la máquina se creó desde la consola del proveedor y se preparó a mano, con los pasos que recoge el Anexo~\ref{anexo:instrucciones-ejecutar-aplicacion}. En cambio, todo lo que define la aplicación en ejecución está en ficheros del repositorio: la composición de los contenedores, la configuración del \textit{proxy} y los guiones de despliegue y de copia de seguridad.
+
+\subsection{Puesta en producción y copias de seguridad}
+\label{sec:procedimiento-despliegue}
+
+El despliegue es manual. Una vez integrado un cambio en la rama principal, el administrador se conecta a la máquina por SSH (\textit{Secure Shell}), descarga el código con \texttt{git pull} y ejecuta el guion \texttt{deploy.sh}. El guion hace primero una copia de seguridad de la base de datos y, si la copia falla, se detiene. Después construye el cliente, descarga las versiones actualizadas de las imágenes oficiales y reconstruye las cuatro imágenes propias. A continuación arranca de nuevo los contenedores cuya imagen o cuya configuración ha cambiado, mientras los demás siguen en ejecución, y vuelve a crear los de Caddy y de SSR para que utilicen los ficheros del cliente recién construidos. Por último, elimina las imágenes que han quedado sin uso.
+
+La copia previa es el primer paso porque el servidor, al arrancar, actualiza el esquema de la base de datos: Hibernate añade las tablas y las columnas que corresponden a los cambios del modelo del dominio. Las imágenes oficiales se actualizan en cada despliegue para recibir sus correcciones de seguridad, salvo la de MySQL, que tiene fijada la versión exacta porque un cambio de versión transforma los ficheros de datos y no puede deshacerse.
+
+\textbf{Copias de seguridad.} La base de datos contiene todos los datos de la aplicación, que no pueden recuperarse con un nuevo despliegue. El guion \texttt{backup-db.sh} vuelca su contenido en un fichero comprimido con \texttt{mysqldump}, dentro de una transacción, por lo que el volcado es coherente y no obliga a detener la aplicación. A continuación comprueba que el fichero está completo y, por último, elimina las copias con más de 14 días. La copia se ejecuta antes de cada despliegue y también todas las madrugadas, mediante una tarea programada de \texttt{cron} que el guion de despliegue registra la primera vez que se ejecuta. Las copias se guardan en la propia máquina: protegen frente a un error en los datos o en un despliegue, pero no frente a la pérdida de la máquina.
+
+\textbf{Recuperación.} El guion \texttt{restore-db.sh} sobrescribe la base de datos con el contenido de una copia, después de pedir una confirmación escrita. Dispone además de un modo de simulacro, que restaura la copia en una base de datos temporal, cuenta sus tablas y los registros de las tablas principales, y la elimina. Permite comprobar que una copia puede restaurarse sin tocar los datos reales, y se ejecutó con una copia de producción cuando se pusieron en marcha las copias de seguridad.
+
+\section{Proceso de desarrollo}
+\label{sec:proceso-desarrollo}
+
+No se ha seguido una metodología clásica concreta, sino un conjunto de prácticas que se consideraron las más adecuadas para poner el producto en producción y validarlo con usuarios reales. El desarrollo ha sido iterativo e incremental: la aplicación ha crecido con cambios pequeños, cada uno integrado y desplegado por separado. Se ha guiado por dos ideas del manifiesto ágil\footnote{\url{https://agilemanifesto.org/iso/es/manifesto.html}}: entregar con frecuencia software que funciona y responder a los cambios. La metodología más cercana es la Programación Extrema (XP, del inglés \textit{Extreme Programming}), de la que se han tomado dos prácticas: las entregas pequeñas y las pruebas automáticas.
+
+Se dio prioridad, por tanto, al producto y a su validación por delante de la formalización del proceso. Las consecuencias de esa decisión se indican en cada apartado.
+
+\subsection{Gestión de tareas}
+\label{sec:gestion-tareas}
+
+La unidad de trabajo ha sido la \textit{pull request}: cada tarea se ha desarrollado en una rama propia y se ha integrado mediante una \textit{pull request}, con un título que resume el cambio y, en la mayoría de los casos, una descripción. Las \textit{pull requests} del repositorio son, por tanto, el registro del trabajo realizado. Las tareas han tenido cuatro orígenes:
+
+\begin{itemize}
+    \item \textbf{Los objetivos iniciales y el criterio propio}, como desarrollador de la aplicación y como estudiante de chino.
+    \item \textbf{La estrategia de difusión.} Desde finales de julio de 2026, la aplicación se dio a conocer con la ayuda de creadores de contenido sobre el aprendizaje del chino en redes sociales. De esa colaboración surgió, por ejemplo, la guía de iniciación para quien empieza desde cero.
+    \item \textbf{Los mensajes de los usuarios}, recibidos por correo electrónico o a través de esa colaboración. Se han referido sobre todo a los métodos de pago.
+    \item \textbf{Los datos de uso.} Las métricas de actividad del panel de administración mostraron, por ejemplo, que pocos usuarios registrados llegaban a guardar su primera palabra, y el proceso se simplificó.
+\end{itemize}
+
+Cada propuesta se ha valorado antes de convertirse en una tarea, atendiendo a su utilidad para el conjunto de los usuarios, al esfuerzo que exige y al riesgo que supone para la aplicación en producción. No todas se han incorporado. La petición de un método de pago local mediante código QR, por ejemplo, se dejó fuera, porque la plataforma de pagos utilizada no lo admite e integrarlo por otra vía complicaba el proyecto para un beneficio reducido.
+
+El uso real cambió también la forma de trabajar. El tráfico creció de julio a octubre de 2026, con un máximo a mediados de octubre, y con él llegaron los primeros clientes de pago. Los cambios se siguen desplegando en cuanto están terminados, pero desde que la aplicación tiene usuarios son menos frecuentes y más pequeños, y cada uno se comprueba antes y después de desplegarlo.
+
+\subsection{Git}
+\label{sec:git}
+
+El código se gestiona con Git en un repositorio alojado en GitHub. La estrategia de ramas sigue el modelo conocido como GitHub Flow\footnote{\url{https://docs.github.com/get-started/using-github/github-flow}}. Existe una única rama permanente, \texttt{main}, de la que sale lo que se despliega en producción. Cada cambio se desarrolla en una rama de vida corta creada a partir de ella, cuyo nombre suele indicar el tipo de cambio (\texttt{feature/}, \texttt{fix/}, \texttt{docs/} o \texttt{chore/}). Cuando el cambio está terminado y las pruebas se superan en local, se abre una \textit{pull request}, se integra en \texttt{main} y la rama se elimina. Ningún cambio se ha hecho directamente sobre la rama principal. Desde julio de 2026, los mensajes de los \textit{commits} siguen la convención Conventional Commits\footnote{\url{https://www.conventionalcommits.org}}, que antepone al mensaje el tipo de cambio.
+
+A fecha de 12 de diciembre de 2026, la rama principal contenía 351 \textit{commits}: 187 con cambios y 164 de integración, uno por cada \textit{pull request}. Las \textit{pull requests} procedían de 154 ramas distintas y la mayoría contenía un único \textit{commit}, lo que refleja el tamaño reducido de cada cambio.
+
+\subsection{Integración y entrega continua}
+\label{sec:integracion-continua}
+
+La integración continua se incorporó en la fase final del proyecto. Hasta entonces, las pruebas se ejecutaban en local antes de integrar cada cambio; es una de las consecuencias de haber dado prioridad al producto. Desde su incorporación, un flujo de GitHub Actions ejecuta todas las pruebas automáticas descritas en la Sección~\ref{sec:control-calidad}. El flujo se activa con cada \textit{pull request} dirigida a la rama principal y con cada cambio de esa rama. Consta de tres trabajos independientes, que se ejecutan en paralelo y que resume la Tabla~\ref{tab:ci-trabajos}. La Figura~\ref{fig:ci} muestra una de sus ejecuciones.
+
+\begin{table}[H]
+  \centering
+  \caption{Trabajos del flujo de integración continua.}
+  \label{tab:ci-trabajos}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{6.1cm}}
+    \hline
+    \textbf{Trabajo} & \textbf{Entorno} & \textbf{Qué hace} \\
+    \hline
+    Servidor & Java 21 y un contenedor de MySQL & Ejecuta las pruebas con Maven \\
+    Cliente & Node.js 22 & Instala las dependencias y ejecuta las pruebas en un navegador sin interfaz gráfica \\
+    Microservicio de IA & Python 3.11 & Instala las dependencias y ejecuta las pruebas \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+No hay entrega ni despliegue continuos: el flujo no construye imágenes ni despliega, y el despliegue sigue siendo manual.
+
+\subsection{Despliegue y versionado}
+\label{sec:versionado}
+
+Una vez integrado en la rama principal, cada cambio de la aplicación se despliega con el procedimiento descrito en la Sección~\ref{sec:procedimiento-despliegue} y, a continuación, se comprueba en producción el funcionamiento de lo que ha cambiado. Durante el desarrollo no se publicaron versiones numeradas: la aplicación avanzó mediante incrementos pequeños que se desplegaban a medida que se integraban. La Tabla~\ref{tab:etapas} resume las etapas del desarrollo y lo que aportó cada una.
+
+\begin{table}[H]
+  \centering
+  \caption{Etapas del desarrollo.}
+  \label{tab:etapas}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{10.3cm}}
+    \hline
+    \textbf{Periodo} & \textbf{Contenido} \\
+    \hline
+    Febrero a abril de 2026 & Base de la aplicación: cuentas de usuario, biblioteca de textos por niveles, lector, colecciones y tarjetas, microservicios de IA y de OCR, y primeras pruebas automáticas. Primer despliegue en producción, en abril. \\
+    Julio de 2026 & Preparación del lanzamiento: audio, textos propios, interfaz en español, plan Premium, tutor de IA, repetición espaciada, prueba de nivel, SSR, copias de seguridad, guía de iniciación, blog y Salón de la Fama. Comienzo de la difusión, a finales de mes. \\
+    Agosto a octubre de 2026 & Aplicación con usuarios: mejoras a partir del uso, refuerzo del inicio de sesión y actualización de seguridad de las imágenes base. Versión 1.0.0. \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+La versión 1.0.0 es la primera versión numerada. Corresponde al código desplegado el 24 de octubre de 2026. Se publicó en GitHub a partir de una etiqueta de Git creada sobre el \textit{commit} desplegado, después de más de un mes en producción sin incidencias graves.
+
+\textbf{Impacto en los usuarios.} Un despliegue interrumpe el servicio durante un tiempo breve, mientras se sustituyen los contenedores. Antes de actualizar el esquema de la base de datos se hace una copia de seguridad y, si un despliegue fallara, se volvería a desplegar el código de la versión anterior. Hasta la fecha no se ha producido ninguna incidencia grave.

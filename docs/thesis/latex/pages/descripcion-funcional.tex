@@ -1,0 +1,172 @@
+En este capítulo se describe ChineseReads desde el punto de vista de quien la utiliza: qué tipos de usuario existen y qué puede hacer cada uno. La descripción se organiza por áreas de funcionalidad y se acompaña de capturas de la aplicación. Las capturas muestran la interfaz en inglés; en el texto, los nombres de las secciones y de los botones se citan en español, tal como aparecen al cambiar de idioma. El listado completo y numerado de funcionalidades se encuentra en el Anexo~\ref{anexo:funcionalidades-detalladas}, y las instrucciones para ejecutar la aplicación, en el Anexo~\ref{anexo:instrucciones-ejecutar-aplicacion}. La aplicación puede verse además en funcionamiento en un vídeo de demostración\footnote{\url{https://youtu.be/cX0qyS_PWp0}}.
+
+\section{Tipos de usuario}
+
+La aplicación distingue tres tipos de usuario. El visitante no ha iniciado sesión y puede leer todo el contenido público. El usuario registrado dispone además de las funciones personales: guardar vocabulario, repasarlo, escuchar el audio o leer sus propios textos. El administrador mantiene el contenido y las cuentas.
+
+El plan Premium no es un cuarto tipo de usuario, sino un estado de la cuenta con fecha de caducidad, que se obtiene mediante una suscripción de pago o por concesión de un administrador. Mientras está activo, amplía los límites de uso del plan gratuito. La Tabla~\ref{tab:permisos} resume lo que puede hacer cada tipo de usuario.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Funcionalidades disponibles para cada tipo de usuario.}
+  \label{tab:permisos}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{6.5cm} >{\centering\arraybackslash}p{1.6cm} >{\centering\arraybackslash}p{2.0cm} >{\centering\arraybackslash}p{2.5cm}}
+    \hline
+    \textbf{Funcionalidad} & \textbf{Visitante} & \textbf{Registrado} & \textbf{Administrador} \\
+    \hline
+    Leer los textos de la biblioteca con desglose por palabras y por frases & Sí & Sí & Sí \\
+    Hacer la prueba de nivel y seguir la guía de iniciación & Sí & Sí & Sí \\
+    Leer el blog y el resto de páginas públicas & Sí & Sí & Sí \\
+    Cambiar el idioma de la interfaz & Sí & Sí & Sí \\
+    Escuchar el audio de textos, frases y palabras & No & Sí & Sí \\
+    Consultar al tutor de IA & No & Sí & Sí \\
+    Leer textos propios, pegados o fotografiados & No & Sí & Sí \\
+    Guardar palabras en colecciones y repasarlas & No & Sí & Sí \\
+    Consultar las rachas y las estadísticas personales & No & Sí & Sí \\
+    Suscribirse al plan Premium y gestionar la suscripción & No & Sí & Sí \\
+    Publicar, editar y eliminar textos de la biblioteca & No & No & Sí \\
+    Mantener el diccionario & No & No & Sí \\
+    Gestionar las cuentas de usuario & No & No & Sí \\
+    Gestionar el blog y las páginas públicas & No & No & Sí \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+\section{Página de inicio y navegación}
+
+La página de inicio, que se muestra en la Figura~\ref{fig:inicio}, ofrece tres puntos de entrada según el nivel de quien llega: empezar a leer, hacer una prueba de nivel gratuita o aprender desde cero. A continuación explica el funcionamiento de la aplicación y compara el plan gratuito con el plan Premium.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{img/pantalla-inicio.png}
+  \caption{Página de inicio de ChineseReads.}
+  \label{fig:inicio}
+\end{figure}
+
+La cabecera, presente en todas las páginas, da acceso directo a los seis niveles HSK, al blog y al Salón de la Fama, e incluye el selector de idioma. Toda la interfaz está disponible en español y en inglés. Cuando el usuario ha iniciado sesión, la cabecera muestra además su racha de lectura, el número de tarjetas pendientes de repaso y los accesos a sus colecciones, a sus herramientas y a su perfil.
+
+\section{Lectura de textos}
+
+La biblioteca reúne los textos publicados, clasificados en los seis niveles HSK. Se pueden filtrar por tema, entre 18 disponibles, como la vida diaria, la comida, los viajes o la cultura. Cada texto se presenta con su título, su nivel, sus temas, una imagen y una breve descripción.
+
+Al abrir un texto se accede al lector, que muestra el texto dividido en palabras con el pinyin sobre cada una. Cuatro interruptores permiten adaptar la vista: mostrar u ocultar la traducción completa, cambiar a la vista por frases, mostrar u ocultar el pinyin y mostrar una lista de vocabulario clave con hasta 12 palabras del texto.
+
+Al pulsar una palabra se abre una ventana, visible en la Figura~\ref{fig:lector}, con sus caracteres, su pinyin y su significado, junto con tres acciones: escucharla, guardarla en una colección y preguntar por ella al tutor de IA. En la vista por frases, al pulsar una frase se muestran su traducción y un botón para escucharla.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{img/pantalla-lector.png}
+  \caption{Lector de textos con la ventana de una palabra abierta.}
+  \label{fig:lector}
+\end{figure}
+
+Cuando un usuario registrado abre un texto, la aplicación lo anota automáticamente como leído ese día, sin que tenga que marcarlo. Ese registro alimenta las rachas y las estadísticas que se describen más adelante.
+
+\section{Audio y tutor de IA}
+
+El audio está disponible para el texto completo, para cada frase, para cada palabra y para las tarjetas de estudio. Durante la reproducción del texto completo se resalta la palabra que se está pronunciando. Escuchar requiere una cuenta gratuita, con un límite mensual de 100 reproducciones de palabras y 15 de frases o textos completos.
+
+El tutor de IA se abre desde la ventana de una palabra, como muestra la Figura~\ref{fig:tutor}. Es una conversación sobre esa palabra en la que el tutor conoce la frase en la que aparece, el texto completo, su traducción, el nivel del texto y el idioma del usuario, de modo que sus respuestas se refieren a lo que se está leyendo. El usuario puede continuar la conversación con nuevas preguntas. La conversación no se guarda al cerrarla. El plan gratuito incluye 10 mensajes al mes y la ventana indica cuántos quedan.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{img/pantalla-tutor.png}
+  \caption{Conversación con el tutor de IA sobre una palabra del texto.}
+  \label{fig:tutor}
+\end{figure}
+
+\section{Vocabulario y repaso}
+
+El usuario registrado organiza su vocabulario en colecciones, que puede crear, renombrar y eliminar. Las palabras se guardan desde el lector de la biblioteca y cada una se convierte en una tarjeta de estudio. La aplicación ofrece tres formas de practicar con ellas:
+
+\begin{itemize}
+    \item \textbf{Repaso con repetición espaciada.} La aplicación indica cuántas tarjetas toca repasar ese día. El usuario ve una cara de la tarjeta, intenta recordar la otra y valora su respuesta con cuatro botones: ``Otra vez'', ``Difícil'', ``Bien'' y ``Fácil''. Según esa valoración se programa el siguiente repaso: primero al día siguiente, después a los seis días y luego a intervalos cada vez mayores. Una tarjeta fallada vuelve a empezar y reaparece en la misma sesión.
+    \item \textbf{Modo de estudio.} El usuario elige una o varias colecciones y recorre sus tarjetas en orden aleatorio, indicando en cada una si la sabía o no. Al terminar se muestra el recuento.
+    \item \textbf{Modo de examen.} A partir de las colecciones elegidas, con un mínimo de cuatro palabras, se generan hasta diez preguntas de opción múltiple con cuatro respuestas. Cada pregunta pide los caracteres, el pinyin o la traducción de una palabra. La corrección es inmediata y al final se muestra la puntuación.
+\end{itemize}
+
+La Figura~\ref{fig:repaso-examen} muestra el repaso con repetición espaciada y el modo de examen. Quien lo desee puede activar un recordatorio diario por correo electrónico, que solo se envía si hay tarjetas pendientes y ese día todavía no se ha leído nada.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{img/pantalla-repaso.png}\\
+    \footnotesize (a)
+  \end{minipage}
+  \hfill
+  \begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{img/pantalla-examen.png}\\
+    \footnotesize (b)
+  \end{minipage}
+  \caption{Práctica del vocabulario: (a) repaso con repetición espaciada y (b) modo de examen.}
+  \label{fig:repaso-examen}
+\end{figure}
+
+\section{Textos propios}
+
+En la sección ``Mis herramientas'', que aparece en la Figura~\ref{fig:mis-textos}, el usuario registrado puede leer textos que no están en la biblioteca. Hay dos formas de aportarlos: pegar el texto, con un máximo de 1500 caracteres, o subir una fotografía, por ejemplo de una página de un libro. En el segundo caso la aplicación extrae el texto de la imagen y lo muestra para que el usuario lo revise y lo corrija antes de confirmarlo.
+
+A partir del texto, la aplicación genera un título, la traducción de cada frase y la definición de cada palabra. El resultado se guarda como texto privado, visible solo para su autor, y se lee en un lector con las mismas ayudas que el de la biblioteca: pinyin, traducciones, audio y tutor de IA. La única diferencia es que desde un texto privado no se pueden guardar palabras en las colecciones. El plan gratuito permite crear 10 textos al mes y la página muestra cuántos se han utilizado.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{img/pantalla-mis-textos.png}
+  \caption{Sección ``Mis herramientas'', desde la que se crean los textos propios.}
+  \label{fig:mis-textos}
+\end{figure}
+
+\section{Recursos para principiantes y prueba de nivel}
+
+Quien no sabe nada de chino dispone de una guía de iniciación en tres lecciones. La primera explica el pinyin: las vocales, las consonantes y las terminaciones, cada una con una palabra de ejemplo y su audio. La segunda presenta los cuatro tonos y el tono neutro, y termina con un ejercicio de diez preguntas para entrenar el oído. La tercera enseña 12 caracteres básicos con los que ya se pueden formar palabras.
+
+La prueba de nivel consta de 12 preguntas de vocabulario y es adaptativa: empieza en el nivel HSK 2 y sube o baja de dificultad según se acierta o se falla. Al terminar indica el nivel estimado y enlaza con los textos de ese nivel. Tanto la guía como la prueba son gratuitas y no requieren registro.
+
+\section{Cuenta, progreso y plan Premium}
+
+Para registrarse se piden un nombre, un correo electrónico, una contraseña de al menos ocho caracteres y el idioma preferido, y es obligatorio aceptar los términos de uso. Si el usuario olvida su contraseña, puede solicitar por correo un enlace de un solo uso, válido durante 60 minutos, para establecer una nueva. Tras varios intentos fallidos de inicio de sesión, el acceso se bloquea temporalmente.
+
+En su perfil, el usuario puede cambiar su nombre, su idioma y su contraseña, activar o desactivar el recordatorio por correo y eliminar su cuenta. El perfil incluye una sección de progreso, que se muestra en la Figura~\ref{fig:perfil}, con la racha actual de días consecutivos de lectura, la mejor racha, el número de textos leídos, el de palabras guardadas y la actividad de los últimos siete días.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{img/pantalla-perfil.png}
+  \caption{Sección de progreso del perfil de usuario.}
+  \label{fig:perfil}
+\end{figure}
+
+El plan Premium se contrata desde la propia aplicación por 6,99 euros al mes o 59,99 euros al año. El pago se realiza en una página de la pasarela de pago, de forma que la aplicación no recibe en ningún momento los datos de la tarjeta, y la suscripción se puede gestionar o cancelar desde la propia aplicación.
+
+La lectura de los textos de la biblioteca, las traducciones, las colecciones y el repaso son gratuitos y no tienen límite. Las funciones que dependen de servicios externos de pago, que son la creación de textos propios, el audio y el tutor de IA, exigen una cuenta registrada y tienen un límite de uso. En el plan gratuito ese límite es una cuota mensual para cada función, y la aplicación muestra al usuario cuánto le queda. El plan Premium amplía esos límites. Además, la aplicación aplica topes técnicos comunes a todas las cuentas, como la longitud máxima de un texto, con el fin de controlar el gasto en esos servicios.
+
+\section{Administración}
+
+El administrador dispone de un panel, que aparece en la Figura~\ref{fig:admin}, con las siguientes herramientas:
+
+\begin{itemize}
+    \item \textbf{Publicación de textos.} Un formulario para introducir el texto en chino con sus títulos, descripciones y traducciones en español y en inglés, su nivel, sus temas y su imagen. Antes de publicar, la aplicación comprueba si alguna palabra del texto falta en el diccionario.
+    \item \textbf{Generación de textos con IA.} El administrador indica un nivel HSK y un tema, y la aplicación genera un texto adecuado a ese nivel.
+    \item \textbf{Extracción de textos de una imagen.} El texto se obtiene de una fotografía y la IA ayuda a completar el resto de los datos.
+    \item \textbf{Diccionario.} Búsqueda, alta, edición y baja de palabras, con sus caracteres, su pinyin y su significado en los dos idiomas.
+    \item \textbf{Usuarios.} Búsqueda de cuentas, consulta de su actividad, edición de sus datos, bloqueo, eliminación y concesión o retirada del plan Premium hasta una fecha determinada.
+    \item \textbf{Colaboradores.} Creación de códigos de descuento para creadores de contenido, seguimiento de los registros y las suscripciones que genera cada código y cálculo de las comisiones correspondientes.
+\end{itemize}
+
+Además, el administrador puede editar o eliminar cualquier texto desde la propia biblioteca y dispone de un editor para escribir las entradas del blog en los dos idiomas, con imágenes y con la posibilidad de guardarlas como borrador.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{img/pantalla-admin.png}
+  \caption{Panel de herramientas del administrador.}
+  \label{fig:admin}
+\end{figure}
+
+\section{Contenido público y comunicaciones}
+
+Junto a las herramientas de aprendizaje, la aplicación incluye varias páginas públicas: un blog, un Salón de la Fama que presenta a los creadores de contenido que colaboran con el proyecto, cada uno con su perfil y su código de descuento, una página sobre el fundador y las páginas legales con la política de privacidad y los términos de uso. El administrador edita el Salón de la Fama y la página del fundador directamente sobre la propia página.
+
+La aplicación envía tres tipos de correo electrónico: uno de bienvenida al crear la cuenta, el recordatorio diario de repaso para quien lo ha activado, que incluye un enlace para darse de baja, y el de recuperación de la contraseña.
