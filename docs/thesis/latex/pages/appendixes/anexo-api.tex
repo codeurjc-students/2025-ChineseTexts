@@ -1,0 +1,335 @@
+Este anexo recoge las 109 operaciones de la API REST del servidor, agrupadas por recurso y ordenadas por método HTTP. De cada operación se indica su ruta, su función y su nivel de acceso: público, usuario registrado o administrador. De los recursos principales se muestra además un ejemplo del formato JSON de una de sus respuestas, con valores ilustrativos. La API está documentada también en formato OpenAPI en el repositorio, que incluye además una colección de Postman con una petición por operación (Anexo~\ref{anexo:ejecucion-edicion-codigo}).
+
+\section{Autenticación}
+
+Inicio y cierre de sesión y recuperación de la contraseña. Ruta base: \texttt{/api/auth}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{POST /api/auth/login} -- Inicia la sesión con el correo y la contraseña y entrega las credenciales en \textit{cookies}. Acceso: público.
+    \item \textbf{POST /api/auth/refresh} -- Renueva la credencial de acceso a partir de la credencial de renovación. Acceso: público.
+    \item \textbf{POST /api/auth/logout} -- Cierra la sesión y elimina las \textit{cookies}. Acceso: público.
+    \item \textbf{POST /api/auth/forgot-password} -- Envía por correo un enlace para restablecer la contraseña. Acceso: público.
+    \item \textbf{POST /api/auth/reset-password} -- Establece una contraseña nueva a partir del enlace recibido. Acceso: público.
+\end{itemize}
+
+\section{Usuarios}
+
+Registro, perfil propio y gestión de las cuentas. Ruta base: \texttt{/api/users}.
+
+\textbf{Formato JSON.} Respuesta de \texttt{GET /api/users/me} (campos principales):
+\begin{lstlisting}[basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+{
+  "id": 7,
+  "email": "ana@example.com",
+  "name": "Ana",
+  "language": "es",
+  "roles": ["USER"],
+  "premiumUntil": null,
+  "emailConsent": true
+}
+\end{lstlisting}
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/users/me} -- Devuelve el perfil del usuario que ha iniciado la sesión. Acceso: usuario registrado.
+    \item \textbf{GET /api/users} -- Lista las cuentas de usuario. Acceso: administrador.
+    \item \textbf{GET /api/users/\{id\}} -- Devuelve el detalle de una cuenta. Acceso: administrador.
+    \item \textbf{GET /api/users/unsubscribe} -- Da de baja de los correos de recordatorio mediante el enlace incluido en ellos. Acceso: público.
+    \item \textbf{POST /api/users/signup} -- Registra una cuenta nueva. Acceso: público.
+    \item \textbf{POST /api/users/me/check-password} -- Comprueba la contraseña actual del usuario. Acceso: usuario registrado.
+    \item \textbf{PUT /api/users/me} -- Modifica el perfil propio. Acceso: usuario registrado.
+    \item \textbf{PUT /api/users/me/password} -- Cambia la contraseña propia. Acceso: usuario registrado.
+    \item \textbf{PUT /api/users/\{id\}} -- Modifica los datos de una cuenta. Acceso: administrador.
+    \item \textbf{PATCH /api/users/\{id\}/blocked} -- Bloquea o desbloquea una cuenta. Acceso: administrador.
+    \item \textbf{PATCH /api/users/\{id\}/premium} -- Concede o retira el plan Premium. Acceso: administrador.
+    \item \textbf{DELETE /api/users/me} -- Elimina la cuenta propia. Acceso: usuario registrado.
+    \item \textbf{DELETE /api/users/\{id\}} -- Elimina una cuenta. Acceso: administrador.
+\end{itemize}
+
+\section{Textos}
+
+Textos de la biblioteca. Ruta base: \texttt{/api/texts}.
+
+\textbf{Formato JSON.} Respuesta de \texttt{GET /api/texts/\{id\}}:
+\begin{lstlisting}[basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+{
+  "id": 12,
+  "titleEnglish": "At the market",
+  "titleSpanish": "En el mercado",
+  "text": "(texto en chino)",
+  "englishTranslation": "...",
+  "spanishTranslation": "...",
+  "level": "HSK2",
+  "topics": ["food"],
+  "englishDescription": "...",
+  "spanishDescription": "...",
+  "creationDate": "2026-07-14",
+  "sentences": [
+    { "chinese": "(frase en chino)", "english": "...", "spanish": "..." }
+  ]
+}
+\end{lstlisting}
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/texts} -- Lista los textos de la biblioteca, por páginas y con filtro opcional por tema. Acceso: público.
+    \item \textbf{GET /api/texts/level/\{level\}} -- Lista los textos de un nivel HSK. Acceso: público.
+    \item \textbf{GET /api/texts/\{id\}} -- Devuelve un texto con sus frases. Acceso: público.
+    \item \textbf{GET /api/texts/\{id\}/image} -- Devuelve la imagen de un texto. Acceso: público.
+    \item \textbf{GET /api/texts/\{id\}/SpanishText} -- Devuelve la traducción al español de un texto. Acceso: público.
+    \item \textbf{GET /api/texts/\{id\}/EnglishText} -- Devuelve la traducción al inglés de un texto. Acceso: público.
+    \item \textbf{POST /api/texts/validate} -- Comprueba un texto antes de publicarlo. Acceso: administrador.
+    \item \textbf{POST /api/texts} -- Publica un texto nuevo. Acceso: administrador.
+    \item \textbf{PUT /api/texts/\{id\}/image} -- Sustituye la imagen de un texto. Acceso: administrador.
+    \item \textbf{PATCH /api/texts/\{id\}} -- Modifica el título, el nivel, los temas y la descripción de un texto. Acceso: administrador.
+    \item \textbf{DELETE /api/texts/\{id\}} -- Elimina un texto. Acceso: administrador.
+\end{itemize}
+
+\section{Palabras}
+
+Diccionario de la aplicación. Ruta base: \texttt{/api/words}.
+
+\textbf{Formato JSON.} Respuesta de \texttt{GET /api/words/dictionary}:
+\begin{lstlisting}[basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+{
+  "id": 340,
+  "chinese": "(palabra en chino)",
+  "pinyin": "xuexi",
+  "english": "to study",
+  "spanish": "estudiar"
+}
+\end{lstlisting}
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/words/textWords} -- Devuelve el pinyin y la traducción de las palabras de un texto. Acceso: público.
+    \item \textbf{GET /api/words/dictionary} -- Busca una palabra en el diccionario. Acceso: administrador.
+    \item \textbf{POST /api/words} -- Añade una palabra al diccionario. Acceso: administrador.
+    \item \textbf{PUT /api/words/\{id\}} -- Modifica una palabra. Acceso: administrador.
+    \item \textbf{DELETE /api/words/\{id\}} -- Elimina una palabra. Acceso: administrador.
+\end{itemize}
+
+\section{Colecciones}
+
+Colecciones de vocabulario y sus tarjetas. Ruta base: \texttt{/api/collections}.
+
+\textbf{Formato JSON.} Elemento de la respuesta de \texttt{GET /api/collections}:
+\begin{lstlisting}[basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+{
+  "id": 5,
+  "title": "HSK 1",
+  "date": "2026-07-14"
+}
+\end{lstlisting}
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/collections} -- Lista las colecciones del usuario. Acceso: usuario registrado.
+    \item \textbf{GET /api/collections/\{id\}/flashcards} -- Lista las tarjetas de una colección. Acceso: usuario registrado.
+    \item \textbf{POST /api/collections} -- Crea una colección. Acceso: usuario registrado.
+    \item \textbf{POST /api/collections/\{id\}/flashcards} -- Guarda una palabra en la colección como tarjeta. Acceso: usuario registrado.
+    \item \textbf{PATCH /api/collections/\{id\}} -- Cambia el nombre de una colección. Acceso: usuario registrado.
+    \item \textbf{DELETE /api/collections/\{id\}} -- Elimina una colección con sus tarjetas. Acceso: usuario registrado.
+    \item \textbf{DELETE /api/collections/flashcards/\{flashcardId\}} -- Elimina una tarjeta. Acceso: usuario registrado.
+\end{itemize}
+
+\section{Repaso}
+
+Repaso de las tarjetas con repetición espaciada. Ruta base: \texttt{/api/flashcards}.
+
+\textbf{Formato JSON.} Respuesta de \texttt{POST /api/flashcards/\{id\}/review}:
+\begin{lstlisting}[basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+{
+  "flashcardId": 81,
+  "intervalDays": 6,
+  "nextDue": "2026-07-20"
+}
+\end{lstlisting}
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/flashcards/due} -- Lista las tarjetas pendientes de repaso. Acceso: usuario registrado.
+    \item \textbf{GET /api/flashcards/due/count} -- Devuelve el número de tarjetas pendientes de repaso. Acceso: usuario registrado.
+    \item \textbf{POST /api/flashcards/\{id\}/review} -- Registra la valoración de un repaso y devuelve la fecha del siguiente. Acceso: usuario registrado.
+\end{itemize}
+
+\section{Textos propios}
+
+Textos privados de cada usuario. Ruta base: \texttt{/api/my-texts}.
+
+\textbf{Formato JSON.} Elemento de la respuesta de \texttt{GET /api/my-texts}:
+\begin{lstlisting}[basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+{
+  "id": 3,
+  "title": "Menu del restaurante",
+  "creationDate": "2026-08-02",
+  "wordCount": 48
+}
+\end{lstlisting}
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/my-texts} -- Lista los textos propios del usuario. Acceso: usuario registrado.
+    \item \textbf{GET /api/my-texts/\{id\}} -- Devuelve un texto propio con sus palabras y sus frases. Acceso: usuario registrado.
+    \item \textbf{POST /api/my-texts} -- Crea un texto propio a partir de un texto en chino. Acceso: usuario registrado.
+    \item \textbf{POST /api/my-texts/extract} -- Extrae el texto de una fotografía. Acceso: usuario registrado.
+    \item \textbf{DELETE /api/my-texts/\{id\}} -- Elimina un texto propio. Acceso: usuario registrado.
+\end{itemize}
+
+\section{Audio}
+
+Síntesis de voz. Ruta base: \texttt{/api/tts}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{POST /api/tts} -- Devuelve el audio de una palabra, una frase o un texto. Acceso: usuario registrado.
+\end{itemize}
+
+\section{Tutor}
+
+Tutor de IA. Ruta base: \texttt{/api/chat}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{POST /api/chat/word} -- Envía al tutor una pregunta sobre una palabra en su contexto y devuelve la respuesta. Acceso: usuario registrado.
+\end{itemize}
+
+\section{Actividad}
+
+Rachas y estadísticas de lectura. Ruta base: \texttt{/api/activity}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/activity/stats} -- Devuelve la racha y las estadísticas de lectura del usuario. Acceso: usuario registrado.
+    \item \textbf{POST /api/activity/reading} -- Registra la lectura de un texto. Acceso: usuario registrado.
+\end{itemize}
+
+\section{Uso}
+
+Consumo del plan. Ruta base: \texttt{/api/usage}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/usage/me} -- Devuelve el uso que el usuario ha hecho de la creación de textos en el periodo actual. Acceso: usuario registrado.
+\end{itemize}
+
+\section{Plan Premium}
+
+Suscripción de pago. Ruta base: \texttt{/api/premium}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{POST /api/premium/checkout} -- Crea una sesión de pago en Stripe y devuelve su dirección. Acceso: usuario registrado.
+    \item \textbf{POST /api/premium/portal} -- Crea una sesión del portal de facturación de Stripe. Acceso: usuario registrado.
+    \item \textbf{POST /api/premium/webhook} -- Recibe las notificaciones firmadas de Stripe sobre pagos y suscripciones. Acceso: público.
+\end{itemize}
+
+\section{Herramientas de IA}
+
+Generación de contenido para el administrador. Ruta base: \texttt{/api/ai}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{POST /api/ai/generate} -- Genera un texto a partir de un nivel y un tema. Acceso: administrador.
+    \item \textbf{POST /api/ai/ocr} -- Extrae el texto de una imagen. Acceso: administrador.
+\end{itemize}
+
+\section{Blog}
+
+Entradas del blog. Ruta base: \texttt{/api/blog}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/blog} -- Lista las entradas publicadas. Acceso: público.
+    \item \textbf{GET /api/blog/slug/\{slug\}} -- Devuelve una entrada publicada. Acceso: público.
+    \item \textbf{GET /api/blog/\{id\}/cover} -- Devuelve la imagen de portada de una entrada. Acceso: público.
+    \item \textbf{GET /api/blog/images/\{id\}} -- Devuelve una imagen insertada en una entrada. Acceso: público.
+    \item \textbf{GET /api/blog/all} -- Lista todas las entradas, incluidas las no publicadas. Acceso: administrador.
+    \item \textbf{GET /api/blog/\{id\}} -- Devuelve una entrada para editarla. Acceso: administrador.
+    \item \textbf{POST /api/blog} -- Crea una entrada. Acceso: administrador.
+    \item \textbf{POST /api/blog/images} -- Sube una imagen para insertarla en una entrada. Acceso: administrador.
+    \item \textbf{PUT /api/blog/\{id\}} -- Modifica una entrada. Acceso: administrador.
+    \item \textbf{PUT /api/blog/\{id\}/cover} -- Establece la imagen de portada. Acceso: administrador.
+    \item \textbf{DELETE /api/blog/\{id\}} -- Elimina una entrada. Acceso: administrador.
+    \item \textbf{DELETE /api/blog/\{id\}/cover} -- Elimina la imagen de portada. Acceso: administrador.
+\end{itemize}
+
+\section{Salón de la Fama}
+
+Perfiles de los creadores de contenido. Ruta base: \texttt{/api/hall-of-fame}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/hall-of-fame} -- Lista los miembros. Acceso: público.
+    \item \textbf{GET /api/hall-of-fame/slug/\{slug\}} -- Devuelve la ficha de un miembro. Acceso: público.
+    \item \textbf{GET /api/hall-of-fame/\{id\}/photo} -- Devuelve la fotografía de un miembro. Acceso: público.
+    \item \textbf{POST /api/hall-of-fame} -- Crea un miembro. Acceso: administrador.
+    \item \textbf{POST /api/hall-of-fame/\{id\}/photo} -- Establece la fotografía de un miembro. Acceso: administrador.
+    \item \textbf{POST /api/hall-of-fame/\{id\}/socials} -- Añade un enlace a una red social. Acceso: administrador.
+    \item \textbf{PUT /api/hall-of-fame/\{id\}} -- Modifica un miembro. Acceso: administrador.
+    \item \textbf{PUT /api/hall-of-fame/socials/\{id\}} -- Modifica un enlace. Acceso: administrador.
+    \item \textbf{DELETE /api/hall-of-fame/\{id\}} -- Elimina un miembro. Acceso: administrador.
+    \item \textbf{DELETE /api/hall-of-fame/\{id\}/photo} -- Elimina la fotografía de un miembro. Acceso: administrador.
+    \item \textbf{DELETE /api/hall-of-fame/socials/\{id\}} -- Elimina un enlace. Acceso: administrador.
+\end{itemize}
+
+\section{Página del fundador}
+
+Perfil público del fundador. Ruta base: \texttt{/api/founder}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/founder} -- Devuelve el perfil con sus enlaces y sus secciones. Acceso: público.
+    \item \textbf{GET /api/founder/photo} -- Devuelve la fotografía del perfil. Acceso: público.
+    \item \textbf{GET /api/founder/items/\{id\}/logo} -- Devuelve el logotipo de un elemento. Acceso: público.
+    \item \textbf{POST /api/founder/photo} -- Establece la fotografía del perfil. Acceso: administrador.
+    \item \textbf{POST /api/founder/socials} -- Añade un enlace. Acceso: administrador.
+    \item \textbf{POST /api/founder/sections} -- Añade una sección. Acceso: administrador.
+    \item \textbf{POST /api/founder/sections/\{sectionId\}/items} -- Añade un elemento a una sección. Acceso: administrador.
+    \item \textbf{POST /api/founder/items/\{id\}/logo} -- Establece el logotipo de un elemento. Acceso: administrador.
+    \item \textbf{PUT /api/founder} -- Modifica los datos del perfil. Acceso: administrador.
+    \item \textbf{PUT /api/founder/socials/\{id\}} -- Modifica un enlace. Acceso: administrador.
+    \item \textbf{PUT /api/founder/sections/\{id\}} -- Modifica una sección. Acceso: administrador.
+    \item \textbf{PUT /api/founder/items/\{id\}} -- Modifica un elemento. Acceso: administrador.
+    \item \textbf{DELETE /api/founder/photo} -- Elimina la fotografía del perfil. Acceso: administrador.
+    \item \textbf{DELETE /api/founder/socials/\{id\}} -- Elimina un enlace. Acceso: administrador.
+    \item \textbf{DELETE /api/founder/sections/\{id\}} -- Elimina una sección. Acceso: administrador.
+    \item \textbf{DELETE /api/founder/items/\{id\}} -- Elimina un elemento. Acceso: administrador.
+    \item \textbf{DELETE /api/founder/items/\{id\}/logo} -- Elimina el logotipo de un elemento. Acceso: administrador.
+\end{itemize}
+
+\section{Códigos promocionales}
+
+Códigos de descuento de los colaboradores. Ruta base: \texttt{/api/influencers}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/influencers} -- Lista los códigos promocionales. Acceso: administrador.
+    \item \textbf{GET /api/influencers/settlements} -- Devuelve los pagos atribuidos a cada código. Acceso: administrador.
+    \item \textbf{GET /api/influencers/metrics} -- Devuelve métricas de actividad de los usuarios registrados. Acceso: administrador.
+    \item \textbf{POST /api/influencers} -- Crea un código promocional. Acceso: administrador.
+    \item \textbf{DELETE /api/influencers/\{id\}} -- Desactiva un código promocional. Acceso: administrador.
+\end{itemize}
+
+\section{Estado}
+
+Comprobación del estado de los servicios. Ruta base: \texttt{/api/health}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /api/health} -- Devuelve el estado conjunto de la base de datos y de los microservicios. Acceso: público.
+    \item \textbf{GET /api/health/\{service\}} -- Devuelve el estado de un servicio concreto. Acceso: público.
+\end{itemize}
+
+\section{Mapas del sitio}
+
+Mapas del sitio para los buscadores. Ruta base: \texttt{/sitemap-*.xml}.
+
+\textbf{Operaciones}
+\begin{itemize}
+    \item \textbf{GET /sitemap-texts.xml} -- Devuelve el mapa del sitio de los textos. Acceso: público.
+    \item \textbf{GET /sitemap-blog.xml} -- Devuelve el mapa del sitio del blog. Acceso: público.
+    \item \textbf{GET /sitemap-hall-of-fame.xml} -- Devuelve el mapa del sitio del Salón de la Fama. Acceso: público.
+\end{itemize}
+

@@ -1,0 +1,305 @@
+% Clase del documento
+\documentclass[12pt,twoside,titlepage]{report}
+
+% Configuración
+\include{config/config.tex}
+
+% Permite partir las URL largas también en los guiones
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\UrlOrds}
+\makeatother
+
+% Mantiene cada figura y cada tabla dentro de su sección
+\usepackage[section]{placeins}
+
+% Codificación T1: permite dividir con guion las palabras acentuadas
+% y hace que el texto del PDF se pueda buscar y copiar
+\usepackage[T1]{fontenc}
+
+% Evita que una línea sobresalga del margen derecho
+\emergencystretch=1.5em
+
+% A rellenar por el estudiante
+\newcommand{\nombreautor}{José Víctor García Llorente}
+\newcommand{\nombretutor}{Michel Maes Bermejo}
+\newcommand{\titulotrabajo}{CHINESEREADS: UNA APLICACIÓN WEB PARA FACILITAR EL APRENDIZAJE DEL CHINO MANDARÍN}
+\newcommand{\grado}{Grado en Ingeniería del Software}
+\newcommand{\curso}{Curso 2026-2027}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                           Inicio del documento                       
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+\pagestyle{plain}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Portada %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\include{config/portada}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Estilo de párrafo de los capítulos
+\setlength{\parskip}{0.75em}
+\renewcommand{\baselinestretch}{1.25}
+% Interlineado simple
+\spacing{1}
+
+\pagenumbering{Roman}
+\setcounter{page}{2}
+
+%%%%%%%%%%%%%%%%%%%%%%%%% Licencia %%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\include{config/licencia}
+
+%%%%%%%%%%%%%%%%%%%%%%%%% Agradecimientos o dedicatoria %%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter*{Agradecimientos}
+
+\hspace*{\parindent}A mi tutor, Michel Maes, por su profesionalidad, su disponibilidad y sus consejos técnicos a lo largo del desarrollo de este Trabajo Fin de Grado.
+
+A los usuarios de ChineseReads, quienes sin saberlo formaron parte de este trabajo: su uso diario de la aplicación y sus comentarios han sido la mejor guía para mejorarla.
+
+A quienes de alguna manera han contribuido a mi trayectoria en el aprendizaje del chino mandarín, por ser la fuente de inspiración de este proyecto.
+
+A mis compañeros de carrera, que me han acompañado durante todos estos años y a quienes deseo un futuro brillante.
+
+A mi familia, por su apoyo incondicional y por el esfuerzo que han hecho para que yo pudiera llegar hasta aquí.
+
+\afterpage{\blankpage}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Resumen %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter*{Resumen}
+
+\input{pages/resumen.tex}
+
+\mbox{} \bigskip
+
+\noindent \textbf{Palabras clave}:
+\begin{compactitem}
+    \item Aprendizaje del chino mandarín
+    \item Aplicación web
+    \item Angular
+    \item Spring Boot
+    \item Microservicios
+    \item Inteligencia artificial
+\end{compactitem}
+
+\afterpage{\blankpage}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Índices %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Estilo de párrafo de los Índices
+\setlength{\parskip}{1pt}
+\renewcommand{\baselinestretch}{1}
+\renewcommand{\contentsname}{Índice de contenidos}
+
+% Inicializar minitoc
+\dominitoc
+\setcounter{minitocdepth}{2}
+\setlength{\mtcindent}{0pt}
+
+% Índice de contenidos
+\tableofcontents
+\afterpage{\blankpage}
+
+% Índice de tablas (OPCIONAL)
+\listoftables
+\afterpage{\blankpage}
+\addcontentsline{toc}{chapter}{\noindent \listtablename}
+\adjustmtc
+
+% Índice de figuras (OPCIONAL)
+\listoffigures
+\afterpage{\blankpage}
+\addcontentsline{toc}{chapter}{\listfigurename}
+\adjustmtc
+
+% Índice de códigos/algoritmos (OPCIONAL).   El término "Códigos" se puede cambiar por "Métodos", "Funciones", "Algoritmos", etc.
+\renewcommand\lstlistlistingname{Códigos}
+\renewcommand\lstlistingname{Código}
+\renewcommand\lstlistlistingname{Índice de códigos}
+
+\lstlistoflistings
+\afterpage{\blankpage}
+\addcontentsline{toc}{chapter}{\lstlistlistingname}
+\adjustmtc
+
+
+% En este documento (de momento) no se ha considerado incluir un índice de algoritmos/pseudocódigos, como el que aparece en \ref{AdditionalLouvain}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%% Cabeceras y pies de página (Opcional) %%%%%%%%%%%%%%%%%%%%%%%
+
+%\setlength{\headheight}{15.2pt}
+\pagestyle{fancy}
+
+
+\renewcommand{\chaptermark}[1]{\markboth{Capítulo \thechapter.\ #1}{}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LO]{\leftmark}
+\fancyhead[RO]{}
+\fancyhead[RE]{\nouppercase\rightmark}
+\fancyhead[LE]{}
+\fancyfoot[C]{\thepage}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Capítulos de la memoria %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Estilo resto de páginas
+\pagestyle{fancy}
+
+
+% Estilo de párrafo de los capítulos
+\setlength{\parskip}{0.75em}
+\renewcommand{\baselinestretch}{1.25}
+% Interlineado simple
+\spacing{1}
+% Numeración contenido
+\cleardoublepage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Capítulo 1
+\chapter{Introducción y objetivos}
+
+\input{pages/introduccion.tex}
+
+\blankpage
+
+% Capítulo 2
+\chapter{Metodología}
+
+\input{pages/metodologia.tex}
+
+\blankpage
+
+% Capítulo 3
+\chapter{Descripción funcional}
+
+\input{pages/descripcion-funcional.tex}
+
+\blankpage
+
+% Capítulo 4
+\chapter{Descripción Informática}
+\label{sec:descripcionInformatica}
+
+\raggedbottom
+\minitoc
+\clearpage
+\flushbottom
+
+\input{pages/descripcion-informatica.tex}
+
+\blankpage
+
+% Capítulo 5
+
+\chapter{Conclusiones y trabajos futuros}
+
+\input{pages/conclusiones.tex}
+
+\blankpage
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Bibliografía %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\phantomsection
+\addcontentsline{toc}{chapter}{Bibliografía}
+
+\footnotesize{
+%\bibliographystyle{hispa}
+\bibliographystyle{IEEEtran}
+\bibliography{bibliografia}
+}
+
+\normalsize
+
+% No expandir elementos para llenar toda la página
+\raggedbottom
+\afterpage{\blankpage}
+
+\newpage
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Anexos %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\appendix
+
+% En la cabecera de los anexos, Anexo en lugar de Capítulo
+\renewcommand{\chaptermark}[1]{\markboth{Anexo \thechapter.\ #1}{}}
+
+\phantomsection
+\addcontentsline{toc}{chapter}{Anexos}
+
+\mbox{}
+\vfill
+\begin{center}
+\begin{Huge}
+\textbf{Anexos}
+\end{Huge}
+\end{center}
+\vfill
+\mbox{}
+\thispagestyle{empty}
+
+\newpage
+\mbox{}
+\thispagestyle{empty}
+\newpage
+
+
+% Primer anexo
+\chapter{Funcionalidades detalladas}
+\label{anexo:funcionalidades-detalladas}
+\input{pages/appendixes/anexo-1.tex}
+
+% Segundo anexo
+\chapter{Instrucciones para ejecutar la aplicación}
+\label{anexo:instrucciones-ejecutar-aplicacion}
+\input{pages/appendixes/anexo-2.tex}
+
+% Tercer anexo
+\chapter{Ejecución y edición de código}
+\label{anexo:ejecucion-edicion-codigo}
+\input{pages/appendixes/anexo-3.tex}
+
+% Anexo de la API REST
+\chapter{Operaciones de la API REST}
+\label{anexo:api-rest}
+\input{pages/appendixes/anexo-api.tex}
+
+
+% Fin del documento
+\end{document}

@@ -6,6 +6,8 @@ The main goal of ChineseReads is to provide a structured and accessible platform
 
 ### Implemented Functionalities
 
+The functionalities are numbered F01 to F40. The same identifiers are used in Annex A of the [thesis](thesis/memoria.pdf).
+
 | # | Functionality | Status |
 |---|---|---|
 | F01 | Display texts organized by HSK difficulty level | ✅ |
@@ -17,7 +19,7 @@ The main goal of ChineseReads is to provide a structured and accessible platform
 | F07 | Create vocabulary collections | ✅ |
 | F08 | Add words to collections (flashcards) | ✅ |
 | F09 | Rename and delete collections | ✅ |
-| F10 | Study mode (spaced repetition flashcards) | ✅ |
+| F10 | Study mode (go through the flashcards of one or more collections in random order) | ✅ |
 | F11 | Exam mode (multiple choice from collections) | ✅ |
 | F12 | Admin: upload new texts with image | ✅ |
 | F13 | Admin: validate text before upload (missing words) | ✅ |
@@ -46,6 +48,8 @@ The main goal of ChineseReads is to provide a structured and accessible platform
 | F36 | Self-service account deletion (also cancels any active Stripe subscription) | ✅ |
 | F37 | Privacy Policy + GDPR-complete legal pages (legal bases, international transfers, data inventory) | ✅ |
 | F38 | Account security hardening: blocking ends live sessions, login brute-force guard (per IP + per email), 8-character password minimum | ✅ |
+| F39 | Private texts: a registered user pastes a text or extracts it from a photo and reads it with the same aids as the library texts | ✅ |
+| F40 | Bilingual interface: the whole application is available in English and Spanish | ✅ |
 
 ### Pending Functionalities
 
@@ -69,9 +73,11 @@ The main goal of ChineseReads is to provide a structured and accessible platform
 | T08 | Modern SPA frontend (Angular 17) | ✅ |
 | T09 | SEO optimization: live SSR for every DB-backed page + prerender for static pages, per-route meta, Open Graph, robots.txt, static + 3 dynamic sitemaps, structured data | ✅ |
 | T10 | Secure credential management (.env, secrets) | ✅ |
-| T11 | CI/CD pipeline | 🔄 Planned |
+| T11 | Continuous integration: GitHub Actions workflow that runs the backend, frontend and AI-service tests on every pull request | ✅ |
 | T12 | Text-to-speech synthesis (Google Cloud Text-to-Speech) | ✅ |
 | T13 | Payment gateway integration (Stripe subscriptions + signature-verified webhooks) | ✅ |
 | T14 | Transactional email via the Brevo API (no SMTP server to run) | ✅ |
 | T15 | Cookie-free web analytics (Umami) — no cookie banner required | ✅ |
 | T16 | Automated daily database backups with 14-day rotation (deploy script installs the cron job) | ✅ |
+
+Continuous delivery / automatic deployment is not an objective of this version: deployment is manual and its automation is listed as future work in [Follow-up](follow-up.md#future-work).

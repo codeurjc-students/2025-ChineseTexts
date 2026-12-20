@@ -1,0 +1,20 @@
+# Files generated when compiling the thesis (see README.md)
+latex/tfg.pdf
+latex/*.aux
+latex/config/*.aux
+latex/*.bbl
+latex/*.blg
+latex/*.fdb_latexmk
+latex/*.fls
+latex/*.lof
+latex/*.log
+latex/*.lol
+latex/*.lot
+latex/*.maf
+latex/*.mtc*
+latex/*.out
+latex/*.synctex.gz
+latex/*.tdo
+latex/*.toc
+latex/*-eps-converted-to.pdf
+latex/config/cc/*-eps-converted-to.pdf

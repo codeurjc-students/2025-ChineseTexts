@@ -1,0 +1,30 @@
+Este capítulo valora el trabajo realizado frente a los objetivos planteados en la introducción y recoge las mejoras que quedan para versiones futuras.
+
+\section{Conclusiones}
+\label{sec:conclusiones}
+
+El objetivo general era construir una aplicación web que hiciera más accesible el aprendizaje del chino mandarín a través de la lectura, y hacerlo como un producto real. Se ha cumplido: ChineseReads está publicada en Internet desde abril de 2026 y cualquier persona puede utilizarla.
+
+\textbf{Objetivos funcionales.} Los objetivos funcionales planteados en la introducción se han materializado en la aplicación que recoge el capítulo de descripción funcional: la biblioteca por niveles, el lector con el desglose de cada palabra, el audio, el vocabulario con sus tres modos de práctica, el tutor de IA, los textos propios, las estadísticas, las herramientas del administrador y el plan Premium. Durante el desarrollo se añadieron además funcionalidades que no figuraban entre los objetivos, como la guía de iniciación, la prueba de nivel, el blog y el Salón de la Fama.
+
+\textbf{Objetivos técnicos.} También se han alcanzado los objetivos técnicos. La arquitectura combina un servidor monolítico con tres microservicios de IA, los pagos se confirman mediante notificaciones firmadas, todos los servicios se empaquetan con Docker y la aplicación está desplegada con dominio propio y HTTPS, con sus páginas públicas renderizadas en el servidor. El mantenimiento en producción, que era el último objetivo, se apoya en las copias de seguridad diarias y en las actualizaciones de seguridad, pero todavía depende de pasos manuales. De ahí parten varios de los trabajos futuros.
+
+\textbf{Resultados.} Que el producto sea real solo puede comprobarse con usuarios. La estrategia de difusión comenzó a finales de julio de 2026, y la Figura~\ref{fig:umami} muestra el tráfico de los tres meses siguientes: unos 3300 visitantes y 18\,800 páginas vistas, con un máximo a mediados de octubre. En ese periodo llegaron los primeros clientes de pago y no se produjo ninguna incidencia grave. Tres meses son poco tiempo, pero la acogida ha sido buena y sostiene la conclusión principal de este trabajo: ChineseReads funciona como software y como producto, porque hay personas que lo usan y que pagan por él.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/umami-visitas.png}
+  \caption{Visitas diarias a ChineseReads del 26 de julio al 23 de octubre de 2026, según Umami.}
+  \label{fig:umami}
+\end{figure}
+
+\textbf{Conclusiones personales.} En lo técnico, me llevo la valiosa experiencia de haber diseñado e implementado un software desde cero y de mantenerlo hoy en producción. He comprobado que lo más difícil no es construir el producto en sí, y menos ahora con la ayuda de la IA, sino mantenerlo: tratar con quienes lo usan y con quienes colaboran en él y estar pendiente de un correo que, a cualquier hora, puede pedir un cambio o, en el peor de los casos, avisar de una incidencia.
+
+{\interlinepenalty=10000 Pero ChineseReads no es solo un TFG. Hoy es un producto completo, con clientes reales, y eso me ha dejado una lección que va más allá de lo técnico: la parte fundamental de este trabajo han sido las personas. Cuanto más presente está la inteligencia artificial, más destaca lo que es propio del ser humano: empatizar con el cliente, generar emociones, detectar una necesidad y resolverla. Ahí reside el valor, no solo del software, sino de todo lo que hacemos. El futuro está en lo humano, y la IA no hace más que demostrárnoslo.\par}
+
+\section{Trabajos futuros}
+\label{sec:trabajos-futuros}
+
+\textbf{Mejoras funcionales.} La primera es simplificar aún más los primeros pasos de un usuario nuevo, hasta que guarda su primera palabra. Las demás son automatizar la ampliación del catálogo con la generación de textos por IA que ya incluye la aplicación, añadir métodos de pago locales, que es lo que más han pedido los usuarios, y ofrecer herramientas para profesores y academias, como la generación de ejercicios o de documentos PDF para sus alumnos.
+
+\textbf{Mejoras técnicas.} Casi todas buscan que cambiar la aplicación en producción sea más seguro. La principal es un entorno de preproducción idéntico al real, creado mediante infraestructura como código, en el que probar cada cambio antes de desplegarlo. Le siguen el despliegue automático a partir de la integración continua, con las imágenes publicadas por versiones en un registro, lo que permitiría además volver con rapidez a la versión anterior; la actualización sin interrupción del servicio, arrancando la versión nueva antes de retirar la anterior; la copia de seguridad fuera de la máquina; una mayor trazabilidad de lo que ocurre en la aplicación, y un protocolo escrito de actuación ante incidencias y de comprobación tras cada despliegue. En cuanto a las pruebas, faltan las de integración entre el servidor y los microservicios y las de la interfaz completa en un navegador. Por último, si el uso creciera hasta necesitar varias máquinas, el paso siguiente sería un orquestador de contenedores como Kubernetes.

@@ -1,0 +1,97 @@
+Este anexo explica cómo ejecutar ChineseReads en el ordenador de un desarrollador a partir del código del repositorio, cómo ejecutar sus pruebas y cómo se integran y se publican los cambios.
+
+\section{Requisitos y descarga del código}
+
+Son necesarios Git, Java 21, Node.js en su versión 20 o posterior, Python 3.11 y Docker, que se utiliza para la base de datos. Maven no hay que instalarlo: el repositorio incluye el guion \texttt{mvnw}, que descarga la versión adecuada. El código se obtiene clonando el repositorio:
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+git clone https://github.com/codeurjc-students/2025-ChineseTexts.git
+cd 2025-ChineseTexts
+\end{lstlisting}
+
+\section{Ejecución en local}
+
+Cada parte de la aplicación se arranca por separado, cada una en un terminal y desde la carpeta del repositorio.
+
+\newpage
+\textbf{Base de datos.} Se ejecuta en un contenedor de Docker. En la orden, \texttt{CLAVE} debe sustituirse por la contraseña configurada en el servidor, en su fichero \texttt{application.properties}:
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+docker run --name chinesereads-mysql -e MYSQL_ROOT_PASSWORD=CLAVE \
+    -e MYSQL_DATABASE=chinesereads -p 3306:3306 -d mysql:8.0
+\end{lstlisting}
+
+\textbf{Servidor.} Se arranca con Maven y queda disponible en \url{http://localhost:8080}. Al arrancar crea las tablas de la base de datos y unos datos de ejemplo: un diccionario básico y seis textos.
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+cd backend
+./mvnw spring-boot:run
+\end{lstlisting}
+
+\textbf{Cliente.} El servidor de desarrollo de Angular publica la aplicación en \url{http://localhost:4200}, que es la dirección que hay que abrir en el navegador, y reenvía al servidor las peticiones a la API.
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+cd frontend
+npm install
+npm start
+\end{lstlisting}
+
+\textbf{Microservicios.} Los tres se arrancan de la misma forma, cada uno desde su carpeta, con el guion que indica la Tabla~\ref{tab:microservicios-local}. El guion crea un entorno virtual de Python, instala las dependencias y arranca el servicio:
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+cd ai-service
+./run-service.sh
+\end{lstlisting}
+
+\begin{table}[H]
+  \centering
+  \caption{Microservicios en la ejecución en local.}
+  \label{tab:microservicios-local}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{5.4cm}}
+    \hline
+    \textbf{Microservicio} & \textbf{Carpeta} & \textbf{Puerto} & \textbf{Clave que necesita} \\
+    \hline
+    IA & \texttt{ai-service} & 5001 & Clave de DeepSeek, en un fichero \texttt{.env} \\
+    Reconocimiento de texto & \texttt{ocr-service} & 5000 & Clave de Google Cloud, en \texttt{credentials.json} \\
+    Síntesis de voz & \texttt{tts-service} & 5002 & Clave de Google Cloud, en \texttt{credentials.json} \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+Los microservicios solo son necesarios para las funciones que dependen de ellos. El resto de la aplicación funciona sin arrancarlos.
+
+\section{Herramientas}
+
+El código se edita con Visual Studio Code, abriendo la carpeta del repositorio. Para probar a mano las operaciones de la API REST, el repositorio incluye una colección de Postman\footnote{\url{https://www.postman.com}}, en la carpeta \texttt{docs/api}. Contiene una petición por cada una de las 109 operaciones, agrupadas por recurso. Tras importarla hay que ejecutar primero la petición \texttt{POST /api/auth/login}: la sesión se guarda en \textit{cookies}, que Postman envía en las peticiones siguientes. La dirección del servidor se indica en la variable \texttt{baseUrl}, cuyo valor inicial es \texttt{http://localhost:8080}.
+
+La API está documentada además con OpenAPI, en la misma carpeta. La documentación se genera a partir de los controladores y debe regenerarse cuando la API cambia:
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+cd backend
+./mvnw -Popenapi -Dtest=OpenApiDocsGenerator test
+\end{lstlisting}
+
+\section{Ejecución de las pruebas}
+
+Las pruebas de cada parte se ejecutan desde su carpeta. Las del servidor necesitan que la base de datos local esté en marcha, las del cliente se ejecutan en un navegador Chrome sin interfaz gráfica y las del microservicio de IA, dentro de su entorno virtual de Python, que crea el guion de arranque:
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+cd backend
+./mvnw test
+
+cd ../frontend
+npm test -- --watch=false --browsers=ChromeHeadless
+
+cd ../ai-service
+source venv/bin/activate
+python -m unittest
+\end{lstlisting}
+
+Son las mismas pruebas que ejecuta el flujo de integración continua descrito en la Sección~\ref{sec:integracion-continua}.
+
+\section{Cambios y publicación de versiones}
+
+Cada cambio se desarrolla en una rama propia y se integra en la rama principal mediante una \textit{pull request}, como se explicó en la Sección~\ref{sec:git}. Una versión se publica en GitHub como una \textit{release} asociada a una etiqueta de Git con el número de versión, por ejemplo \texttt{v1.0.0}. Se crea desde la página de versiones del repositorio, indicando la etiqueta y el \textit{commit} al que corresponde, que es el desplegado en producción.

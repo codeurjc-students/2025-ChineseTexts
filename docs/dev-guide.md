@@ -15,21 +15,22 @@
 - [Running Tests](#running-tests)
 - [Deployment](#deployment)
 - [Creating a Release](#creating-a-release)
+- [Thesis](#thesis)
 
 ---
 
 ## Introduction
 
-ChineseReads follows a **distributed MVC architecture** composed of multiple independent services that communicate via REST APIs. The system is split into a Spring Boot backend (REST API + business logic), an Angular frontend (prerendered static pages plus a **live SSR container** for DB-backed pages), a MySQL database, three Python microservices for AI text generation, OCR image processing, and text-to-speech audio, and Caddy as the reverse proxy that ties them together.
+ChineseReads is a **single-page application (SPA) backed by a REST API**, with a mixed server-side architecture: a monolithic Spring Boot server that holds the business logic and three Python microservices for the AI features. The system is split into a Spring Boot backend (REST API + business logic), an Angular frontend (prerendered static pages plus a **live SSR container** for DB-backed pages), a MySQL database, three Python microservices for AI text generation, OCR image processing, and text-to-speech audio, and Caddy as the reverse proxy that ties them together.
 
 | Aspect | Description |
 |---|---|
-| **Type** | Web MVC + SPA frontend + REST API + AI Microservices |
+| **Type** | SPA frontend + REST API. Mixed server-side architecture: a monolithic server and three AI microservices. Public pages rendered on the server (SSR) |
 | **Technologies** | Java 21, Spring Boot 4, Angular 17, Transloco (i18n), MySQL 8, Caffeine (cache), Python 3.11, Flask, DeepSeek API, Google Cloud Vision, Google Cloud Text-to-Speech, Stripe (payments), Brevo (transactional email), Quill (blog editor), Umami (analytics) |
-| **Tools** | IntelliJ IDEA, VS Code, Docker, Docker Compose, Caddy, GitHub, Postman |
-| **Quality Control** | Unit tests (JUnit + Mockito), Integration tests (H2), E2E API tests (RestAssured), Frontend tests (Jasmine/Karma) |
+| **Tools** | Visual Studio Code, Git and GitHub, Maven, npm and Angular CLI, Docker and Docker Compose, Postman, draw.io, UptimeRobot |
+| **Quality Control** | Backend: unit tests (JUnit + Mockito), integration tests (H2) and E2E API tests (RestAssured). Frontend: Jasmine/Karma. AI microservice: `unittest`. All run by a GitHub Actions workflow on every pull request |
 | **Deployment** | Docker Compose + Caddy (HTTPS automatic via Let's Encrypt), Hetzner Cloud VM |
-| **Development Process** | Iterative and incremental, GitHub Issues + Projects, feature branches |
+| **Development Process** | Iterative and incremental. Short-lived branches merged through pull requests, continuous integration with GitHub Actions, manual deployment with a script |
 
 ---
 
@@ -40,8 +41,8 @@ Java 21 + Spring Boot 4. Exposes a REST API consumed by the Angular frontend. Ha
 Official site: https://spring.io/projects/spring-boot
 
 ### Frontend — Angular 17
-Standalone components architecture with SSR (Server Side Rendering) enabled via Angular Universal. Communicates with the backend exclusively via HTTP. SEO is a first-class requirement (see the [SEO](#seo) section below): a reusable `SeoService` sets per-route title, meta description, canonical, Open Graph and Twitter tags on every navigation — including during SSR — so crawlers receive page-specific metadata. The UI is bilingual (English / Spanish) via [Transloco](https://jsverse.github.io/transloco/) runtime i18n, served from distinct URLs (English at the root, Spanish under `/es`) so it stays SEO-safe (see [Internationalization](#internationalization-i18n)).  
-Official site: https://angular.io
+Standalone components architecture with SSR (Server Side Rendering) enabled via Angular SSR (`@angular/ssr`). Communicates with the backend exclusively via HTTP. SEO is a first-class requirement (see the [SEO](#seo) section below): a reusable `SeoService` sets per-route title, meta description, canonical, Open Graph and Twitter tags on every navigation — including during SSR — so crawlers receive page-specific metadata. The UI is bilingual (English / Spanish) via [Transloco](https://jsverse.github.io/transloco/) runtime i18n, served from distinct URLs (English at the root, Spanish under `/es`) so it stays SEO-safe (see [Internationalization](#internationalization-i18n)).  
+Official site: https://angular.dev
 
 ### Database — MySQL 8
 Relational database storing users, texts, words, collections, and flashcards. Managed via Spring Data JPA / Hibernate.  
@@ -52,11 +53,11 @@ Python 3.11 + Flask microservice running on port 5001. Calls the DeepSeek API to
 Official site: https://www.deepseek.com
 
 ### OCR Microservice — Google Cloud Vision
-Python 3.11 + Flask microservice running on port 5000. Uses the Google Cloud Vision `text_detection` API to extract Chinese text from uploaded images. Free up to 1 million requests/month.  
+Python 3.11 + Flask microservice running on port 5000. Uses the Google Cloud Vision `text_detection` API to extract Chinese text from uploaded images.  
 Official site: https://cloud.google.com/vision
 
 ### TTS Microservice — Google Cloud Text-to-Speech
-Python 3.11 + Flask microservice running on port 5002. Uses the Google Cloud Text-to-Speech API (WaveNet Mandarin voice `cmn-CN-Wavenet-A`) to synthesize natural audio for a full text, an individual word, a sentence, or a saved flashcard. The backend exposes it at `/api/tts` for **registered users only** (anonymous → `401`; see the plans table for the per-user monthly audio quotas). Free up to 1 million WaveNet characters/month.  
+Python 3.11 + Flask microservice running on port 5002. Uses the Google Cloud Text-to-Speech API (WaveNet Mandarin voice `cmn-CN-Wavenet-A`) to synthesize natural audio for a full text, an individual word, a sentence, or a saved flashcard. The backend exposes it at `/api/tts` for **registered users only** (anonymous → `401`; see the plans table for the per-user monthly audio quotas).  
 Because it is paid per character, the backend protects it on several fronts (all configurable in `application.properties`): a **length cap** (`tts.max-chars`, rejects an oversized request with `413`), a **Caffeine cache** of the synthesized audio keyed by the exact text (`tts.cache.*`, so identical words/sentences/flashcards are never re-synthesized — the biggest ongoing saving), a **per-IP rate limit** (`tts.rate-limit.per-minute`, returns `429` when exceeded; the client IP is read from `X-Forwarded-For` since the app runs behind Caddy), and a **per-user monthly quota** (`AudioUsageService`).  
 Official site: https://cloud.google.com/text-to-speech
 
@@ -97,12 +98,24 @@ Used to containerize all services (Caddy proxy, SSR frontend, backend, database,
 Official site: https://www.docker.com
 
 ### GitHub
-Version control, issue tracking, and project management via GitHub Issues and GitHub Projects.  
+Hosts the Git repository. Every change is developed on its own branch and merged through a pull request, and GitHub Actions runs the automated tests (see [Development Process](#development-process)).  
 Official site: https://github.com
+
+### Maven, npm and Angular CLI
+Maven manages the backend dependencies, compiles it, runs its tests and builds the executable file; the repository includes the Maven wrapper (`mvnw`), so it does not need to be installed. npm installs the frontend dependencies and Angular CLI builds the application, serves it during development and runs its tests.  
+Official sites: https://maven.apache.org · https://www.npmjs.com · https://angular.dev/tools/cli
 
 ### Postman
 Tool to send requests to the REST API manually. The repository includes a collection with one request for every operation of the API: [`docs/api/ChineseReads.postman_collection.json`](api/ChineseReads.postman_collection.json). Import it in Postman, set the `baseUrl` variable to the server address (`http://localhost:8080` by default) and run `POST /api/auth/login` first: the session is kept in cookies, which Postman stores and sends automatically.  
 Official site: https://www.postman.com
+
+### draw.io
+Diagram editor used for the architecture and domain-model diagrams.  
+Official site: https://www.drawio.com
+
+### UptimeRobot
+Monitoring service that periodically requests the health endpoints of the application (`/api/health`) and sends an alert when one of them stops answering correctly. There is one monitor per service, so the alert says which one has failed.  
+Official site: https://uptimerobot.com
 
 ---
 
@@ -144,7 +157,7 @@ The frontend is optimized so public pages rank for queries like *"learn chinese 
 
 | Piece | File | Purpose |
 |---|---|---|
-| **Server-Side Rendering** | Angular Universal (`server.ts`, `main.server.ts`) | Public pages render to full HTML so crawlers index real content. |
+| **Server-Side Rendering** | Angular SSR (`server.ts`, `main.server.ts`) | Public pages render to full HTML so crawlers index real content. |
 | **Per-route metadata** | `src/app/services/seo.service.ts` | Reusable, SSR-safe service that sets title, description, canonical, Open Graph and Twitter tags on every navigation. |
 | **Route → metadata table** | `src/app/services/seo.config.ts` | One place mapping each route (incl. `/texts/:level`) to its SEO metadata. **Add new public routes here.** |
 | **Dynamic text pages** | `src/app/components/text/text.component.ts` | Each `/text/:id` page sets a unique title/description from the text itself. |
@@ -252,16 +265,17 @@ Five environment variables, injected via `docker-compose.yml` and mapped in `app
 
 ## Development Process
 
-ChineseReads follows an **iterative and incremental** development process inspired by Agile principles and some XP (Extreme Programming) and Kanban practices.
+ChineseReads follows an **iterative and incremental** development process: the application grew through small changes, each one merged and deployed on its own. It is guided by two ideas of the Agile Manifesto — delivering working software frequently and responding to change — and the closest methodology is XP (Extreme Programming), from which it takes small releases and automated testing. See [Methodology](methodology.md) for the phases of the project.
 
 ### Task Management
-- **GitHub Issues** — each feature, bug, or task is tracked as an issue.
-- **GitHub Projects** — visual Kanban board with columns: Backlog, In Progress, In Review, Done (see [Methodology](methodology.md)).
+The unit of work is the **pull request**: every task is developed on its own branch and merged through a pull request whose title summarizes the change and, in most cases, includes a description. The pull requests of the repository are therefore the record of the work done.
 
 ### Git Strategy
-- `main` — stable production branch, only receives merges from feature branches via Pull Requests.
-- `action/<name>` — where action can be `feature, fix, test, docs, etc.`.
-- Commit messages have a descriptive name.
+The branching strategy follows [GitHub Flow](https://docs.github.com/get-started/using-github/github-flow):
+
+- `main` — the only permanent branch; production is deployed from it. It only receives changes through pull requests.
+- `<type>/<name>` — short-lived branch for each change, where the type is usually `feature`, `fix`, `docs` or `chore`. It is deleted after merging.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`…).
 
 Example workflow:
 ```bash
@@ -269,7 +283,7 @@ git checkout -b feature/my-feature
 git add .
 git commit -m "feat: add my feature"
 git push -u origin feature/my-feature
-# Open Pull Request on GitHub, review, merge
+# Open a pull request on GitHub, wait for the CI checks, merge
 git checkout main
 git pull
 ```
@@ -379,14 +393,24 @@ When a lesson gains or loses an example word:
 cd backend
 ./mvnw test
 ```
-Runs unit tests (Mockito), integration tests (H2 in-memory database), E2E API tests (RestAssured against the app on a random port) and the MockMvc web-layer tests.
+Runs unit tests (Mockito), integration tests (H2 in-memory database), E2E API tests (RestAssured against the app on a random port) and the MockMvc web-layer tests. The context-load test starts the application with its default configuration, so the local MySQL database (see [Running the Application](#database-local)) must be running.
 
 ### Frontend tests
 ```bash
 cd frontend
-ng test
+npm test -- --watch=false --browsers=ChromeHeadless
 ```
-Runs all Jasmine/Karma component tests. Opens a Chrome browser and shows test results.
+Runs all Jasmine/Karma tests once in a headless Chrome browser. Plain `npm test` opens a Chrome window and keeps watching for changes.
+
+### AI microservice tests
+```bash
+cd ai-service
+source venv/bin/activate
+python -m unittest
+```
+Runs the `unittest` suite of the AI microservice with the call to the language model mocked, so no API key is needed. The virtual environment is the one created in [Running the Application](#ai-microservice).
+
+These are the same three suites that the continuous integration workflow runs. See [Quality Control](quality-control.md) for the figures.
 
 ---
 
@@ -429,7 +453,7 @@ APP_PUBLIC_URL=https://chinesereads.com  # origin used for Checkout return URLs
 ### Deploy to the cloud VM (Hetzner Cloud)
 
 1. Create an Ubuntu LTS server in Hetzner Cloud (production runs on an 8 GB instance in the Helsinki region).
-2. Allow inbound ports 22 (SSH), 80 (HTTP) and 443 (HTTPS) in the cloud firewall.
+2. Make sure ports 80 (HTTP) and 443 (HTTPS) of the server are reachable from the Internet, and port 22 (SSH) for administration.
 3. Connect via SSH:
 ```bash
 ssh root@<VM_IP>
@@ -523,7 +547,15 @@ docker system df
 
 ## Creating a Release
 
-1. Make sure all tests pass locally.
-2. Merge your feature branch into `main` via Pull Request.
-3. Create a new GitHub Release from the `main` branch with a version tag (e.g., `v1.0.0`).
+1. Make sure all tests pass (locally and in the CI workflow).
+2. Merge your branch into `main` via pull request and deploy it.
+3. Create a new GitHub Release with a version tag (e.g., `v1.0.0`) on the commit that is deployed in production.
 4. Add a description of the changes included in this release.
+
+The first numbered version is [v1.0.0](https://github.com/codeurjc-students/2025-ChineseTexts/releases/tag/v1.0.0), which corresponds to the code deployed on 24 October 2026.
+
+---
+
+## Thesis
+
+The bachelor's thesis (TFG) that documents this project is in [`docs/thesis`](thesis/README.md): the compiled PDF ([`memoria.pdf`](thesis/memoria.pdf), in Spanish) and its LaTeX source, with instructions to compile it.

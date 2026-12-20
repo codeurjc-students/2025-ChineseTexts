@@ -1,0 +1,116 @@
+En este capítulo se presenta el contexto en el que surge ChineseReads, la aplicación web desarrollada en este Trabajo de Fin de Grado (TFG), y la motivación que llevó a construirla. A continuación se revisan otras aplicaciones con una finalidad parecida y, por último, se enumeran los objetivos funcionales y técnicos que han guiado el trabajo.
+
+\section{Contexto}
+
+El chino mandarín es una de las lenguas más estudiadas del mundo. Según datos del Ministerio de Asuntos Exteriores de China, en 2023 más de 30 millones de personas lo aprendían como lengua extranjera, más de 180 países y regiones ofrecían su enseñanza y 82 lo habían incorporado a su sistema educativo \cite{cgtn2024learners}.
+
+También es una de las más exigentes para quien parte de una lengua europea. El Departamento de Estado de Estados Unidos, que forma en idiomas a su personal diplomático, lo sitúa en la categoría de mayor dificultad para un hablante nativo de inglés y estima en 88 semanas, unas 2200 horas de clase, el tiempo necesario para alcanzar un nivel profesional \cite{fsi}.
+
+Parte de esa dificultad está en la lectura, por tres motivos. La escritura no es alfabética: cada carácter representa, por lo general, una sílaba con significado, y su forma no indica cómo se pronuncia, de modo que el estudiante depende del pinyin, el sistema oficial de transcripción al alfabeto latino. Además, el chino es una lengua tonal, en la que el tono con que se pronuncia una sílaba cambia su significado. Por último, los textos se escriben sin espacios entre palabras, así que el lector tiene que saber dónde termina una palabra y dónde empieza la siguiente.
+
+La investigación sobre la adquisición de segundas lenguas concede un papel central a la lectura. La hipótesis del \textit{input} comprensible de Krashen sostiene que una lengua se adquiere al recibir mensajes que se entienden y que están ligeramente por encima del nivel del aprendiz \cite{krashen1985}. En la misma línea, Hu y Nation estimaron que para leer con comprensión y sin ayuda es necesario conocer en torno al 98~\% de las palabras de un texto \cite{hunation2000}.
+
+Un estudiante de chino tarda años en alcanzar esa cobertura con textos escritos para hablantes nativos. Por eso se recurre a los textos graduados: lecturas breves redactadas con el vocabulario de un nivel concreto. La referencia habitual para fijar esos niveles es el \textit{Hanyu Shuiping Kaoshi} (HSK), el examen oficial de chino como lengua extranjera. En el formato de seis niveles que sigue este trabajo, el vocabulario exigido va de las 150 palabras del primer nivel a las 5000 del sexto \cite{hsk}.
+
+Aun con textos graduados, leer en chino obliga a interrumpirse continuamente. Ante una palabra desconocida hay que buscarla en un diccionario, averiguar su pronunciación y, si se quiere recordar, copiarla en una aplicación de tarjetas de estudio. Son tres herramientas distintas para una sola tarea. A esto se suma que muchos de estos recursos están pensados para hablantes de inglés, por lo que un estudiante hispanohablante acaba aprendiendo chino a través de una tercera lengua.
+
+La motivación de este trabajo es también personal. Comencé a estudiar chino hace tres años y lo que empezó como curiosidad se convirtió en un interés profundo por la lengua y la cultura, en gran parte gracias a mis profesores. Ese interés me llevó a cursar un semestre en China, de agosto de 2025 a febrero de 2026. La idea de ChineseReads es anterior a esa estancia, pero fue a mi regreso cuando tomó forma como una manera de devolver parte de lo recibido: unir mi formación en ingeniería del software con el idioma para hacer el chino más accesible a quien quiera aprenderlo.
+
+ChineseReads\footnote{\url{https://chinesereads.com}} es una aplicación web para aprender chino mandarín leyendo. Está dirigida a cualquier persona interesada en la lengua o en la cultura chinas, desde quien no conoce ningún carácter hasta estudiantes avanzados, y reúne en un solo lugar las herramientas que normalmente están separadas. Sus funcionalidades principales son las siguientes:
+
+\begin{itemize}
+    \item Una biblioteca de textos graduados, organizados por nivel HSK.
+    \item {\interlinepenalty=10000 Lectura asistida: cada texto se muestra dividido en palabras, con su pinyin y su traducción, y en frases traducidas.\par}
+    \item Audio de los textos, de las frases y de las palabras.
+    \item Colecciones de vocabulario: las palabras se guardan como tarjetas de estudio y se repasan mediante repetición espaciada o con exámenes de opción múltiple.
+    \item Un tutor conversacional basado en inteligencia artificial (IA), que resuelve dudas sobre una palabra dentro de su contexto.
+    \item Textos propios: el usuario puede pegar un texto o fotografiar una página y leerlo con las mismas ayudas.
+    \item Recursos para empezar desde cero: una guía de pinyin, tonos y caracteres y una prueba de nivel.
+    \item Seguimiento del progreso mediante rachas de lectura y estadísticas personales.
+    \item Interfaz y traducciones en español y en inglés.
+\end{itemize}
+
+La lectura de los textos de la biblioteca es gratuita y no requiere registro. Las funciones que dependen de servicios externos con coste, como el audio, el tutor o el procesamiento de textos propios, requieren una cuenta gratuita y tienen un límite mensual de uso, que una suscripción de pago, el plan Premium, amplía. La aplicación está publicada y la utilizan estudiantes reales, de modo que el trabajo abarca no solo su construcción, sino también su puesta en producción y su mantenimiento.
+
+\section{Estado del arte}
+
+Existen numerosas aplicaciones para aprender chino. En esta sección se describen cinco que cubren, entre todas, las funciones que ChineseReads reúne, y se señala en qué se diferencia de ellas. La Tabla~\ref{tab:estado-arte} resume la comparación.
+
+\textbf{Duolingo}\footnote{\url{https://www.duolingo.com}} es una de las aplicaciones de idiomas más populares. Organiza el aprendizaje en lecciones breves con ejercicios de traducción y mecánicas de juego. Su curso de chino, lanzado en 2017, enseñaba unas 1000 palabras y 1000 caracteres, aproximadamente lo necesario para superar los tres primeros niveles del HSK \cite{techcrunch2017}, y desde 2025 puede seguirse desde el español \cite{duolingo2025}. Trabaja con frases sueltas y no con textos, por lo que resulta útil para iniciarse, pero no ofrece práctica de lectura. En los últimos años ha incorporado funciones de IA orientadas a practicar la conversación \cite{duolingovideocall}.
+
+\textbf{Du Chinese}\footnote{\url{https://duchinese.net}} es una aplicación de lectura graduada. Ofrece relatos y diálogos clasificados en seis niveles, de principiante a experto, con pinyin, traducción de las palabras, audio grabado por hablantes nativos y tarjetas de repaso con repetición espaciada. Solo una parte de las lecciones es gratuita y el resto requiere suscripción. Es la referencia más cercana a ChineseReads, aunque sus textos son únicamente los de su catálogo.
+
+\textbf{Novli}\footnote{\url{https://apps.apple.com/app/id6744056786}} es una aplicación móvil, disponible para iOS y Android, que parte del texto que aporta el usuario: se fotografía una página en chino y, al pulsar cada palabra, se muestran su pinyin y su traducción. Las palabras pueden guardarse como tarjetas de repaso e incluye un asistente de IA. Está pensada como ayuda para leer material propio y no como biblioteca de lecturas por niveles.
+
+\textbf{Anki}\footnote{\url{https://docs.ankiweb.net}} es un programa de código abierto de tarjetas de estudio con repetición espaciada, muy utilizado por estudiantes de idiomas. Es genérico: no incluye contenido ni está diseñado para el chino, de modo que el usuario debe crear sus tarjetas o importar las que comparten otros. Complementa la lectura, pero exige copiar a mano cada palabra nueva.
+
+\textbf{The Chairman's Bao}\footnote{\url{https://www.thechairmansbao.com}} publica a diario noticias adaptadas a los niveles del HSK. Cada lección incluye audio de hablantes nativos, un diccionario que muestra el significado y el pinyin de cada palabra y tarjetas para repasar las que se guardan. Funciona por suscripción y se dirige en buena medida a centros educativos.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparación de ChineseReads con otras aplicaciones para aprender chino.}
+  \label{tab:estado-arte}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.4}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{2.8cm} >{\centering\arraybackslash}p{1.4cm} >{\centering\arraybackslash}p{1.4cm} >{\centering\arraybackslash}p{1.4cm} >{\centering\arraybackslash}p{1.4cm} >{\raggedright\arraybackslash}p{2.1cm}}
+    \hline
+    \textbf{Aplicación} & \textbf{Enfoque} & \textbf{Lectura graduada} & \textbf{Tarjetas de repaso} & \textbf{Textos del usuario} & \textbf{Tutor de IA} & \textbf{Plataformas} \\
+    \hline
+    Duolingo & Curso por lecciones con mecánicas de juego & No & No & No & No & Web, iOS y Android \\
+    Du Chinese & Lectura graduada de relatos & Sí & Sí & No & No & Web, iOS y Android \\
+    Novli & Lectura de textos fotografiados & No & Sí & Sí & Sí & iOS y Android \\
+    Anki & Tarjetas con repetición espaciada & No & Sí & No & No & Escritorio, web, iOS y Android \\
+    The Chairman's Bao & Noticias graduadas & Sí & Sí & No & No & Web, iOS y Android \\
+    \hline
+    ChineseReads & Lectura graduada con ayudas integradas & Sí & Sí & Sí & Sí & Web \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+La columna ``Tutor de IA'' de la tabla se refiere a un asistente que responde a preguntas sobre el texto que se está leyendo. Otras aplicaciones emplean la IA con fines distintos, como la práctica de conversación de Duolingo.
+
+Frente a estas aplicaciones, ChineseReads se distingue en cuatro aspectos. En primer lugar, integra en una misma herramienta la lectura graduada, las ayudas por palabra y por frase, el audio y el repaso con repetición espaciada, de modo que guardar una palabra no obliga a salir del texto. En segundo lugar, admite tanto los textos de su biblioteca como los que aporta el usuario, pegados o fotografiados. En tercer lugar, ofrece las traducciones y la interfaz tanto en español como en inglés, de modo que un estudiante hispanohablante no necesita pasar por una tercera lengua. Por último, aplica la IA a la propia lectura: incorpora un tutor que responde a preguntas sobre una palabra en el contexto de la frase que se está leyendo, algo que entre las aplicaciones comparadas solo ofrece Novli, y la utiliza también para generar textos graduados a partir de un nivel y un tema y para procesar los textos que aporta el usuario. Además, al ser una aplicación web, funciona en cualquier dispositivo con navegador y sin necesidad de instalación.
+
+Como muestra la Tabla~\ref{tab:estado-arte}, ninguna de las aplicaciones analizadas reúne a la vez una biblioteca de lecturas graduadas, la lectura de textos del usuario y un tutor de IA.
+
+A cambio, su catálogo de textos es mucho menor que el de aplicaciones con años de recorrido, como Du Chinese o The Chairman's Bao, y no dispone de aplicación móvil nativa. La primera limitación se compensa en parte con los textos propios: cada usuario puede ampliar el material de lectura con el contenido que le interesa, lo que hace la aplicación más personalizable que un catálogo cerrado.
+
+\section{Objetivos}
+
+El objetivo general del trabajo fue construir una aplicación web que hiciera más accesible el aprendizaje del chino mandarín a través de la lectura, y hacerlo como un producto real: publicado en Internet y utilizable por cualquier persona, no como un prototipo académico. Ese objetivo general se concretó en objetivos funcionales y técnicos. Los primeros se fijaron al comenzar el trabajo y otros se incorporaron durante el desarrollo, que fue iterativo; esta sección recoge el conjunto. Su grado de consecución se analiza en el capítulo de conclusiones.
+
+\subsection{Objetivos funcionales}
+
+En el plano funcional se planteó una aplicación en la que un estudiante pudiera leer textos adaptados a su nivel, entender y escuchar cada palabra sin salir de la lectura y repasar después el vocabulario aprendido, y en la que un administrador pudiera mantener el contenido con ayuda de herramientas de inteligencia artificial. En concreto, los objetivos fueron:
+
+\begin{itemize}
+    \item Mostrar una biblioteca de textos organizada por niveles HSK.
+    \item Desglosar cada texto por palabras, con su pinyin y su traducción, y por frases traducidas.
+    \item Permitir escuchar los textos, las frases, las palabras y las tarjetas de estudio.
+    \item Permitir el registro de usuarios, el inicio de sesión y la edición del perfil, y ofrecer la interfaz y las traducciones en español y en inglés.
+    \item Permitir que el usuario cree colecciones de vocabulario, guarde en ellas palabras como tarjetas de estudio y las practique mediante repaso con repetición espaciada, un modo de estudio libre y un modo de examen de opción múltiple.
+    \item Ofrecer un tutor basado en IA que responda a las dudas del usuario sobre una palabra en el contexto del texto que está leyendo.
+    \item Permitir que el usuario lea sus propios textos, pegados o extraídos de una fotografía mediante reconocimiento óptico de caracteres (OCR, del inglés \textit{Optical Character Recognition}).
+    \item Mostrar al usuario su progreso mediante rachas de lectura y estadísticas personales.
+    \item Dotar al administrador de herramientas para publicar, validar y eliminar textos, generarlos con IA a partir de un nivel y un tema, mantener el diccionario y gestionar las cuentas de usuario.
+    \item Ofrecer un plan gratuito con límites de uso y una suscripción de pago que los amplíe.
+\end{itemize}
+
+\subsection{Objetivos técnicos}
+
+En el plano técnico se buscó aplicar las tecnologías y las prácticas de desarrollo web estudiadas en el grado a un sistema completo, desde su arquitectura hasta su explotación. Se optó por una arquitectura mixta: un servidor monolítico que concentra la lógica de negocio y varios microservicios independientes para las funciones de inteligencia artificial. Los objetivos fueron:
+
+\begin{itemize}
+    \item Diseñar una arquitectura distribuida formada por un servidor monolítico y por microservicios independientes para la generación de texto, el reconocimiento de imágenes y la síntesis de voz, comunicados mediante una interfaz de programación de aplicaciones (API) de tipo REST (\textit{Representational State Transfer}).
+    \item Desarrollar el cliente como aplicación de página única (SPA, del inglés \textit{Single Page Application}) con Angular.
+    \item Desarrollar el servidor con Spring Boot sobre una base de datos relacional MySQL.
+    \item Integrar servicios externos de IA: un modelo de lenguaje, un servicio de OCR y un servicio de síntesis de voz basado en redes neuronales.
+    \item Integrar una pasarela de pago, Stripe, para gestionar las suscripciones, confirmando cada pago mediante notificaciones firmadas (\textit{webhooks}).
+    \item Empaquetar todos los servicios con Docker para que el despliegue sea reproducible.
+    \item Desplegar la aplicación en un servidor en la nube, con dominio propio y con el protocolo seguro HTTPS (\textit{Hypertext Transfer Protocol Secure}).
+    \item Favorecer el posicionamiento en buscadores (SEO, del inglés \textit{Search Engine Optimization}) mediante el renderizado de páginas en el servidor.
+    \item Gestionar de forma segura las credenciales y las claves de los servicios externos, fuera del código fuente.
+    \item Mantener la aplicación en producción: copias de seguridad, actualizaciones de seguridad y control del coste de los servicios de pago.
+\end{itemize}

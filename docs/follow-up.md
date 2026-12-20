@@ -2,14 +2,17 @@
 
 ## Development Progress
 
-| Phase | Description | Status |
-|---|---|---|
-| Phase 1 | Core architecture, text reading, user auth, collections, flashcards, study/exam modes | ✅ Complete |
-|Phase 2 | Project setup, testing files and essential features | ✅ Complete |
-| Phase 3 | AI tools (DeepSeek + Google OCR), text-to-speech audio, dictionary word management, SEO optimization, deployment | ✅ Complete |
-| Phase 4 | Payment gateway (Stripe), premium plan, advanced admin (user management), AI "ask about words/context" tutor chat | ✅ Complete |
-| Phase 5 | Retention & growth: streaks + personal statistics, SRS review, level test, `/learn` tutorial, transactional email, blog, Hall of Fame + influencer campaign tooling, password reset | ✅ Complete |
-| Phase 6 | CI/CD pipeline | 📋 Planned |
+The phases are the ones described in [Methodology](methodology.md).
+
+| Phase | Dates | Description | Status |
+|---|---|---|---|
+| Phase 1 | June – August 2025 | Definition of the functionalities with a [prototype](https://github.com/josevictorgarcia/chinesetexts) | ✅ Complete |
+| Phase 2 | February 2026 | Set-up of the technologies and the development tools | ✅ Complete |
+| Phase 3 | February – April 2026 | Base of the application: user accounts, text library by level, reader, collections and flashcards, AI and OCR microservices, first automated tests. First deployment to production, in April | ✅ Complete |
+| Phase 4 | July 2026 | Preparation of the launch: audio, private texts, Spanish interface, Premium plan, AI tutor, spaced repetition, level test, SSR, backups, learn-to-read tutorial, blog and Hall of Fame. Promotion started at the end of the month | ✅ Complete |
+| Phase 5 | August – October 2026 | Application with real users: improvements based on its use, login hardening and security refresh of the base images. [Version 1.0.0](https://github.com/codeurjc-students/2025-ChineseTexts/releases/tag/v1.0.0) | ✅ Complete |
+| Phase 6 | November – December 2026 | Thesis ([`docs/thesis`](thesis/README.md)) | ✅ Complete |
+| Phase 7 | After the thesis | Preparation of the defence | 📋 Planned |
 
 ## Recently added (July 2026)
 
@@ -39,16 +42,41 @@
 - **Account security hardening.** Blocking a user from the admin panel now ends their live session on the next request (the JWT filter checks the flag and expires both cookies). The login has a brute-force guard: only failed attempts count, per client IP and per email, and at the cap it answers 429 until the window expires, even with the right password (limits configurable via `LOGIN_RATE_LIMIT_*`). New passwords must be at least 8 characters, enforced server-side on signup, change and reset; existing accounts are not affected.
 - **Show/hide password button.** Every password field (login, signup, profile and reset) gets an accessible eye button that reveals what was typed — the modern replacement for a "repeat your password" field. The welcome email now tells recipients how to remove an account they did not create.
 
+## Recently added (final phase)
+
+- **Continuous integration.** A GitHub Actions workflow runs the backend, frontend and AI-service tests on every pull request to `main` and on every push to `main`.
+- **API documentation.** The REST API (109 operations) is documented with OpenAPI, and the repository includes a Postman collection with one request per operation (see the [Development Guide](dev-guide.md#api-documentation)).
+- **Thesis.** The bachelor's thesis and its LaTeX source are in [`docs/thesis`](thesis/README.md), and a [demo video](https://youtu.be/cX0qyS_PWp0) shows the application in use.
+
 ## Known Limitations
 
 - The SSR prerender during build runs without a backend, so DB-backed pages would be baked as empty snapshots; `npm run build` therefore removes those snapshots (`frontend/scripts/remove-ssr-prerender.mjs`) so they never shadow the live SSR (bug fixed in PR #140). "fetch failed" warnings in the build log are expected and harmless.
 - The AI microservice uses the DeepSeek API which may have rate limits or latency depending on usage.
 - OCR quality depends on image resolution and clarity.
-- The text-to-speech microservice requires the **Cloud Text-to-Speech API** to be enabled in the Google Cloud project; audio uses the WaveNet Mandarin voice and is free up to 1 million characters/month.
+- The text-to-speech microservice requires the **Cloud Text-to-Speech API** to be enabled in the Google Cloud project; audio uses the WaveNet Mandarin voice.
 
-## Pending Work
+## Future Work
 
-- CI/CD pipeline via GitHub Actions
-- Angular 17 → 20 upgrade (clears most remaining `npm audit` advisories)
-- Admin: reset another user's password (largely superseded by the self-service reset)
-- Contact page (Terms of Use and Privacy Policy already implemented)
+**Functional improvements**
+
+- Simplify the first steps of a new user even further, up to saving their first word.
+- Automate the growth of the text catalogue with the AI text generation the application already includes.
+- Add local payment methods, the request users have made most often.
+- Offer tools for teachers and academies, such as generating exercises or PDF documents for their students.
+
+**Technical improvements**
+
+- A pre-production environment identical to the real one, created with infrastructure as code, to test each change before deploying it.
+- Automatic deployment from the CI workflow, with versioned images published to a registry, which would also allow a quick return to the previous version.
+- Updating without interrupting the service, starting the new version before removing the old one.
+- Off-site copy of the database backups.
+- Better traceability of what happens in the application.
+- A written protocol for incidents and for the checks after each deployment.
+- Integration tests between the server and the microservices, and end-to-end tests of the full interface in a browser.
+- A container orchestrator such as Kubernetes, only if usage grew to the point of needing several machines.
+
+**Other pending items**
+
+- Angular 17 → 20 upgrade (clears most remaining `npm audit` advisories and allows declaring the rendering mode of each route).
+- Admin: reset another user's password (largely superseded by the self-service reset).
+- Contact page (Terms of Use and Privacy Policy already implemented).

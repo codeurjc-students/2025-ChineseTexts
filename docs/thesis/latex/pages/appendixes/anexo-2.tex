@@ -1,0 +1,106 @@
+ChineseReads está publicada en \url{https://chinesereads.com} y para utilizarla solo hace falta un navegador web. Este anexo explica cómo instalarla en una máquina propia, del mismo modo en que está instalada en producción, y cómo mantenerla en marcha. Como se indicó en la Sección~\ref{sec:despliegue}, las imágenes no se publican en un registro: se construyen en la propia máquina a partir del código del repositorio. Para ejecutar la aplicación en el ordenador de un desarrollador, sin dominio propio, deben seguirse las instrucciones del Anexo~\ref{anexo:ejecucion-edicion-codigo}.
+
+\section{Requisitos}
+
+La composición de contenedores del repositorio está pensada para una máquina con Linux accesible desde Internet. Son necesarios:
+
+\begin{itemize}
+    \item Un nombre de dominio que apunte a la dirección de la máquina, y los puertos 80 y 443 accesibles desde Internet. Caddy obtiene el certificado HTTPS para el dominio que figura en el fichero \texttt{docker/Caddyfile}, que es el de producción; para utilizar otro dominio hay que cambiarlo en ese fichero.
+    \item Docker con Docker Compose\footnote{\url{https://docs.docker.com/engine/install/}}, Git\footnote{\url{https://git-scm.com/downloads}} y Node.js 20 o posterior, con npm\footnote{\url{https://nodejs.org/en/download}}.
+\end{itemize}
+
+No hay que instalar nada más. Java, Maven y Python se encuentran dentro de las imágenes, y Angular CLI es una dependencia del cliente que se instala con el resto durante el despliegue.
+
+\section{Preparación de la máquina}
+
+En una máquina con Ubuntu recién creada, estas órdenes, ejecutadas como administrador, instalan Docker, Node.js y Git y descargan el código:
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+curl -fsSL https://get.docker.com | sh
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs git
+git clone https://github.com/codeurjc-students/2025-ChineseTexts.git
+\end{lstlisting}
+
+Antes del primer despliegue hay que crear tres ficheros que no forman parte del repositorio: \texttt{docker/.env}, con las claves de los servicios externos y los ajustes propios de la instalación, y un fichero \texttt{credentials.json}, con la clave de la cuenta de Google Cloud, en cada una de las carpetas \texttt{ocr-service} y \texttt{tts-service}. La guía de desarrollo del repositorio\footnote{\url{https://github.com/codeurjc-students/2025-ChineseTexts/blob/main/docs/dev-guide.md}} detalla su contenido.
+
+\section{Despliegue y actualización}
+
+La aplicación se despliega con el guion \texttt{deploy.sh}, que se ejecuta desde la carpeta \texttt{docker} del repositorio:
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+cd 2025-ChineseTexts/docker
+./deploy.sh
+\end{lstlisting}
+
+La primera ejecución tarda varios minutos, porque construye las imágenes. Cuando termina, la aplicación está disponible en el dominio configurado. Para actualizarla después de un cambio en el código se descarga la nueva versión y se ejecuta de nuevo el mismo guion:
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+cd 2025-ChineseTexts
+git pull
+cd docker
+./deploy.sh
+\end{lstlisting}
+
+Los pasos que realiza el guion se describen en la Sección~\ref{sec:procedimiento-despliegue}.
+
+\section{Órdenes habituales}
+
+Con la aplicación en marcha, su estado se consulta y se controla con Docker Compose. La Tabla~\ref{tab:ordenes-compose} recoge las órdenes más habituales, que se ejecutan desde la carpeta \texttt{docker}. Los siete servicios se llaman \texttt{caddy}, \texttt{frontend-ssr}, \texttt{backend}, \texttt{db}, \texttt{ai-service}, \texttt{ocr-service} y \texttt{tts-service}.
+
+\begin{table}[H]
+  \centering
+  \caption{Órdenes habituales de Docker Compose.}
+  \label{tab:ordenes-compose}
+  \begin{footnotesize}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{6.2cm} >{\raggedright\arraybackslash}p{6.7cm}}
+    \hline
+    \textbf{Para\ldots} & \textbf{Orden} \\
+    \hline
+    Ver los contenedores y su estado & \texttt{docker compose ps} \\
+    Ver los registros de un servicio & \texttt{docker compose logs -f backend} \\
+    Reiniciar un servicio & \texttt{docker compose restart backend} \\
+    Detener la aplicación, conservando los datos & \texttt{docker compose down} \\
+    Arrancarla de nuevo & \texttt{docker compose up -d} \\
+    Ver el espacio que ocupa Docker & \texttt{docker system df} \\
+    \hline
+  \end{tabular}
+  \end{footnotesize}
+\end{table}
+
+\section{Copias de seguridad y restauración}
+
+La copia diaria de la base de datos queda programada la primera vez que se ejecuta el guion de despliegue, y las copias se guardan en la carpeta \texttt{backups/chinesereads} del usuario. Las siguientes órdenes, que también se ejecutan desde la carpeta \texttt{docker}, comprueban que la tarea está programada, hacen una copia en el momento y muestran las copias guardadas:
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+crontab -l
+./backup-db.sh
+ls -lh $HOME/backups/chinesereads
+\end{lstlisting}
+
+Para comprobar que una copia puede restaurarse sin tocar los datos reales se utiliza el modo de simulacro del guion de restauración. En esta orden y en la siguiente, \texttt{COPIA} debe sustituirse por el nombre del fichero de la copia:
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+./restore-db.sh --drill $HOME/backups/chinesereads/COPIA.sql.gz
+\end{lstlisting}
+
+La restauración real sobrescribe la base de datos con el contenido de la copia, por lo que se pierden los datos posteriores a ella. El guion pide confirmarla escribiendo la palabra \texttt{RESTAURAR}, y al terminar hay que reiniciar el servidor:
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+./restore-db.sh $HOME/backups/chinesereads/COPIA.sql.gz
+docker compose restart backend
+\end{lstlisting}
+
+\section{Vuelta a la versión anterior}
+
+El guion de despliegue no descarga código: despliega el que se encuentra en la carpeta del repositorio. Por eso, si un despliegue introdujera un fallo, basta con situar el repositorio en la versión anterior, indicando su etiqueta o su \textit{commit} (en el ejemplo, la versión 1.0.0), y desplegar de nuevo:
+
+\begin{lstlisting}[language={},columns=fullflexible,keepspaces=true,basicstyle=\jsonbasicfont,frame=single,backgroundcolor=\color{white},rulecolor=\color{black},framerule=0.5pt,numbers=none]
+cd 2025-ChineseTexts
+git checkout v1.0.0
+cd docker
+./deploy.sh
+\end{lstlisting}
+
+En general no es necesario restaurar la base de datos: al arrancar, el servidor solo añade tablas y columnas al esquema, por lo que el código anterior sigue funcionando con él. La copia previa al despliegue se restauraría únicamente si los datos hubieran quedado dañados. Una vez corregido el fallo, se vuelve a la rama principal con \texttt{git checkout main} y se despliega de la forma habitual.
