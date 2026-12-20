@@ -2,7 +2,19 @@
 
 ## Overview
 
-ChineseReads applies automated testing at multiple levels across both the backend (Java/Spring Boot) and the frontend (Angular). The goal is to verify that the core business logic, API endpoints, and UI components behave correctly. Every feature ships with its own tests, and both full suites are re-run before every merge — the "never break existing" rule.
+ChineseReads applies automated testing to the backend (Java/Spring Boot), the frontend (Angular) and the AI microservice (Python). The goal is to verify that the core business logic, API endpoints, and UI components behave correctly. New features ship with their own tests, and the three suites — **629 tests** in total — are run by the continuous integration workflow on every pull request.
+
+| Part | Type of test | Test classes / files | Tests |
+|---|---|---:|---:|
+| Backend | Unit (Mockito) | 26 | 193 |
+| | Integration (H2) | 2 | 11 |
+| | E2E API (RestAssured) | 15 | 77 |
+| | Web layer (MockMvc) | 2 | 10 |
+| | Context load | 1 | 1 |
+| Frontend | Components | 37 | 236 |
+| | Services, utilities and data | 12 | 70 |
+| AI microservice | Unit (`unittest`) | 1 | 31 |
+| **Total** | | **96** | **629** |
 
 ---
 
@@ -43,11 +55,9 @@ Located in `backend/src/test/java/com/chinesereads/backend/e2e/` (15 test classe
 
 These tests also verify authorization: that unauthenticated requests return 401, that regular users cannot access admin endpoints (403), and that authenticated admin users can perform all operations.
 
-### Test execution screenshot
+### Web-layer Tests (MockMvc)
 
-![backend-tests](img/backend-test-output.png)
-
-*(screenshot from an early April run; current totals in the table below)*
+Located in `backend/src/test/java/com/chinesereads/backend/web/` (2 test classes). They exercise the tutor and audio controllers with the corresponding microservice mocked, so they make no calls to the external services.
 
 ### Statistics
 
@@ -77,30 +87,51 @@ Each test file verifies the logic of an Angular component in isolation. HTTP cal
 | `forgot-password` / `reset-password` specs | Local validation, neutral success state, invalid/expired-token state |
 | `seo.config.spec.ts` / `seo.service.spec.ts` | Route → metadata resolution, noindex locks, Open Graph tag lifecycle |
 
-### Test execution screenshot
-
-![frontend-tests](img/frontend-test-output.png)
-
-*(screenshot from an early April run; current totals in the table below)*
-
 ### Statistics
 
 | Metric | Value |
 |---|---|
-| Total specs | 297 |
+| Total specs | 306 |
 | Failures | 0 |
-| Spec files | 48 |
+| Spec files | 49 (37 for components, 12 for services, utilities and data) |
+
+---
+
+## AI Microservice Tests
+
+Located in `ai-service/test_deepseekService.py` (Python `unittest`, 31 tests). The call to the language model is replaced with prepared responses, correct and incorrect, so no API key is needed. They verify the behaviour that protects the server from a model that returns free text: validation of the response format, the single retry, the alignment of the translations with the input sentences and the check of the language of the tutor's reply.
+
+---
+
+## Continuous Integration
+
+A GitHub Actions workflow ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the three suites on every pull request to `main` and on every push to `main`, with one job per part of the system:
+
+| Job | Environment | What it does |
+|---|---|---|
+| Backend | Java 21 and a MySQL container | Runs the tests with Maven |
+| Frontend | Node.js 22 | Installs the dependencies and runs the tests in a headless browser |
+| AI microservice | Python 3.11 | Installs the dependencies and runs the tests |
+
+![CI run](thesis/latex/img/pantalla-ci.png)
+
+The commands to run each suite locally are in the [Development Guide](dev-guide.md#running-tests).
+
+## Coverage
+
+Line coverage is **61.9 %** in the backend, measured with [JaCoCo](https://www.jacoco.org/jacoco), and **61.5 %** in the frontend, measured with the Karma coverage report.
 
 ---
 
 ## Code Metrics
 
-Approximate line counts (source only, excluding generated code and dependencies):
+Source files of the repository and all their lines, including comments and blank lines:
 
-| Layer | Files | Approx. lines of code |
-|---|---|---|
-| Backend (Java, main) | 146 | ~12,600 |
-| Backend (Java, tests) | 46 | ~6,700 |
-| Frontend (TypeScript/HTML/SCSS) | 220 | ~26,100 |
-| Python microservices | 4 | ~1,000 |
-| **Total** | **~410** | **~46,300** |
+| Technology | Use | App files | App lines | Test files | Test lines |
+|---|---|---:|---:|---:|---:|
+| Java | Backend | 146 | 12,583 | 46 | 6,723 |
+| TypeScript | Frontend | 83 | 10,435 | 49 | 4,509 |
+| HTML | Frontend templates | 44 | 5,128 | | |
+| SCSS | Frontend styles | 44 | 6,062 | | |
+| Python | AI microservices | 3 | 632 | 1 | 360 |
+| **Total** | | **320** | **34,840** | **96** | **11,592** |

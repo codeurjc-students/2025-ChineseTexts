@@ -2,25 +2,35 @@
 
 ## Architecture Overview
 
-ChineseReads uses a **distributed MVC architecture** composed of seven containers (see `docker/docker-compose.yml`):
+ChineseReads is a **single-page application (SPA) backed by a REST API**. On the server side it has a mixed architecture: a **monolithic server** that holds the business logic and **three microservices** to which it delegates the AI features. The application is made up of eight processes — the web application that runs in the browser plus seven containers (see `docker/docker-compose.yml`):
 
-1. **Caddy** — reverse proxy, HTTPS (Let's Encrypt), static file serving, and routing of dynamic pages to the SSR container
-2. **Spring Boot Backend** — REST API, business logic, JWT authentication, transactional email (Brevo API), dynamic sitemaps
+1. **Caddy** — reverse proxy and the only entry point from the Internet: HTTPS (Let's Encrypt), static file serving, and routing of dynamic pages to the SSR container
+2. **Spring Boot Backend** — the monolithic server: REST API, business logic, JWT authentication, transactional email (Brevo API), dynamic sitemaps
 3. **Angular Frontend** — SPA built with prerendered static HTML for fixed-content pages, plus a **live SSR container** (`frontend-ssr`, Node) that renders every page showing database data (texts, blog, Hall of Fame, founder) on demand
 4. **MySQL** — relational database
 5. **DeepSeek AI Microservice** — Python/Flask, text generation, translation and the contextual word tutor
 6. **Google OCR Microservice** — Python/Flask, Chinese text extraction from images
 7. **Google TTS Microservice** — Python/Flask, text-to-speech audio synthesis of Chinese text
 
+The browser talks to the proxy over HTTPS. The server-side processes talk to each other over HTTP on an internal Docker network that is not reachable from the Internet, and the API reaches the database through JDBC. Calls to external services are encrypted. All communication is synchronous; there are no message queues.
+
 Web analytics are collected with **Umami** (cookie-free, anonymous aggregates only — no cookie banner needed).
 
-### Cloud Architecture Diagram
+### Container Diagram
 
-![Cloud Architecture](img/architecture_v2.svg)
+Processes of the application and the protocols they use to communicate (container level of the [C4 model](https://c4model.com)). The diagrams are the ones in the [thesis](thesis/memoria.pdf), so their labels are in Spanish.
+
+![Container diagram](img/architecture-containers.png)
+
+### Deployment Diagram
+
+Production infrastructure: a single virtual server in Hetzner Cloud (Helsinki) running the seven containers with Docker Compose. Only Caddy publishes ports (80 and 443).
+
+![Deployment diagram](img/architecture-deployment.png)
 
 ## API Design
 
-The backend exposes a RESTful API organized around the following resources:
+The backend exposes a REST API of **109 operations grouped in 19 resources**: 30 are public, 27 require a logged-in user and 52 are reserved to the administrator. The full list is in the [OpenAPI documentation](dev-guide.md#api-documentation) and in Annex D of the [thesis](thesis/memoria.pdf). The resources are:
 
 | Resource | Base path | Description |
 |---|---|---|

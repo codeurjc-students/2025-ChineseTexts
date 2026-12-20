@@ -1,5 +1,7 @@
 # Functional Specifications
 
+A [demo video](https://youtu.be/cX0qyS_PWp0) shows the application in use. The numbered list of functionalities (F01–F40) is in [Objectives](objectives.md).
+
 ## User Roles
 
 | Role | Description |
@@ -71,6 +73,8 @@
 - **FounderProfile / FounderSection / FounderItem / FounderSocial** — the DB-backed founder CV page, editable in place by the admin
 - **InfluencerPayment** — commission ledger: one row per collected charge attributed to a promotion code (unique invoiceId, plan, amount)
 
-### Entity-Relationship Diagram
+### Domain Model Diagram
 
-![Entity-Relationship Diagram](img/entity-relationship-diagram_v2.drawio.svg)
+The 20 persistent entities and their relationships, with the main attributes of the most important ones. The diagram is the one in the [thesis](thesis/memoria.pdf), so its legend is in Spanish.
+
+![Domain model](img/domain-model.png)
